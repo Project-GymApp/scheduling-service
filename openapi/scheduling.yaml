@@ -112,6 +112,37 @@ paths:
       security: [{ session: [] }]
       parameters: [{ $ref: '#/components/parameters/id' }]
       responses: { '200': { description: Series, headers: { ETag: { schema: { type: string } } } }, '404': { $ref: '#/components/responses/Problem' } }
+  /api/v1/me/timetable:
+    get:
+      operationId: myTimetable
+      description: Scheduled sessions from now to the gym's booking horizon at the branches the active membership authorizes, with canBook, reason and notice per session; canBook null when C33 did not answer (R-1009).
+      security: [{ clientSession: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: branchId, in: query, schema: { type: string, format: uuid } }
+        - { name: activityId, in: query, schema: { type: string, format: uuid } }
+      responses: { '200': { description: '{ horizonDays, membership, reason?, items[] }' }, '401': { $ref: '#/components/responses/Problem' } }
+  /api/v1/me/bookings:
+    get:
+      operationId: myBookings
+      security: [{ clientSession: [] }]
+      parameters:
+        - { name: scope, in: query, schema: { type: string, enum: [upcoming, past], default: upcoming } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { $ref: '#/components/parameters/cursor' }
+      responses: { '200': { description: '{ items: MyBooking[], nextCursor }' }, '401': { $ref: '#/components/responses/Problem' } }
+    post:
+      operationId: book
+      description: 'The client is the session''s. Checks in R-1006 order: 422 client-inactive, no-active-membership, branch-not-authorized, activity-not-included; 409 session-cancelled, session-started, outside-horizon, full, already-booked; 503 eligibility-unavailable records nothing.'
+      security: [{ clientSession: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sessionId], properties: { sessionId: { type: string, format: uuid } } } } } }
+      responses:
+        '201': { description: '{ booking, notice: null | { type: membership-ends-before-session, endDate } }' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
     session: { type: http, scheme: bearer, bearerFormat: 'Staff session (001 tokens.md)' }
