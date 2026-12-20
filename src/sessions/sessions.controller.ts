@@ -26,6 +26,12 @@ export class SessionsController {
     return session;
   }
 
+  @Get(':id/bookings')
+  @RequiresPermission('sessions.read', 'sessions.read.own')
+  attendees(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
+    return this.sessions.attendees(req.auth, id);
+  }
+
   @Post()
   @RequiresPermission('sessions.write')
   async schedule(@Body() dto: ScheduleSessionDto, @Req() req: AuthenticatedRequest, @Res({ passthrough: true }) res: Response) {

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { type EntityManager, In } from 'typeorm';
 import { Activity } from '../activities/entities/activity.entity';
+import { Booking } from '../bookings/entities/booking.entity';
 import { decodeCursor, encodeCursor } from '../common/concurrency';
 import { ApiError } from '../common/errors/api-error';
 import type { Session as StaffSession } from '../common/interfaces/session.interface';
@@ -11,6 +12,7 @@ import { addDays } from '../series/recurrence';
 import type { ListSessionsDto } from './dto/list-sessions.dto';
 import type { ScheduleSessionDto } from './dto/schedule-session.dto';
 import { Session } from './entities/session.entity';
+import type { Attendee, Attendees } from './interfaces/attendee.interface';
 import type { Labels } from './interfaces/labels.interface';
 import type { SessionView } from './interfaces/session-view.interface';
 import type { Warning } from './interfaces/warning.interface';
@@ -67,6 +69,28 @@ export class SessionsService {
     });
     const labels = await this.labels.for(auth.tenantId, { branchIds: true, staffIds: [found.row.leaderStaffId] });
     return view(found.row, found.names, found.overlaps, labels);
+  }
+
+  /** Who is coming, and who gave up the place, under the same visibility as the session (US4-3). */
+  async attendees(auth: StaffSession, sessionId: string): Promise<Attendees> {
+    const rows = await this.transaction.run(auth.tenantId, async (em) => {
+      await findVisible(em, auth, sessionId);
+      return em.find(Booking, { where: { sessionId }, order: { bookedAt: 'ASC', id: 'ASC' } });
+    });
+    const labels = await this.labels.for(auth.tenantId, {
+      clientIds: [...new Set(rows.map((b) => b.clientId))],
+      staffIds: [...new Set(rows.flatMap((b) => (b.bookedByStaffId ? [b.bookedByStaffId] : [])))],
+    });
+    const line = (b: Booking): Attendee => ({
+      bookingId: b.id,
+      clientId: b.clientId,
+      clientName: labels.client(b.clientId),
+      bookedAt: b.bookedAt.toISOString(),
+      bookedByType: b.bookedByType,
+      bookedByStaffName: b.bookedByStaffId ? labels.staff(b.bookedByStaffId) : null,
+      ...(b.status === 'ACTIVE' ? {} : { endedAt: b.endedAt?.toISOString(), endedAs: b.status === 'CANCELLED_BY_CLIENT' ? ('CLIENT' as const) : ('GYM' as const) }),
+    });
+    return { active: rows.filter((b) => b.status === 'ACTIVE').map(line), cancelled: rows.filter((b) => b.status !== 'ACTIVE').map(line) };
   }
 
   async schedule(auth: StaffSession, dto: ScheduleSessionDto): Promise<{ session: SessionView; warnings: Warning[] }> {
