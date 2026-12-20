@@ -84,6 +84,28 @@ paths:
       security: [{ session: [] }]
       parameters: [{ $ref: '#/components/parameters/id' }]
       responses: { '200': { $ref: '#/components/responses/Session' }, '404': { $ref: '#/components/responses/Problem' } }
+    patch:
+      operationId: changeSession
+      description: 'Any of localDate, startTime, endTime, leaderStaffId, capacity; sets detached (FR-008). Branch and activity are 400. 409 below-booked { booked }, 409 session-started, 422 write refusals; 200 with warnings[].'
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/ifMatch' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, properties: { localDate: { type: string, format: date }, startTime: { type: string }, endTime: { type: string }, leaderStaffId: { type: string, format: uuid }, capacity: { type: integer, minimum: 1, maximum: 1000 } } } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Session' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '412': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /api/v1/sessions/{id}/cancel:
+    post:
+      operationId: cancelSession
+      description: Cancels the session and its active bookings (FR-013); emails only before the start. Idempotent.
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/ifMatch' }]
+      responses: { '200': { $ref: '#/components/responses/Session' }, '404': { $ref: '#/components/responses/Problem' }, '412': { $ref: '#/components/responses/Problem' }, '428': { $ref: '#/components/responses/Problem' } }
   /api/v1/series:
     get:
       operationId: listSeries
@@ -112,6 +134,30 @@ paths:
       security: [{ session: [] }]
       parameters: [{ $ref: '#/components/parameters/id' }]
       responses: { '200': { description: Series, headers: { ETag: { schema: { type: string } } } }, '404': { $ref: '#/components/responses/Problem' } }
+  /api/v1/series/{id}/change:
+    post:
+      operationId: changeSeries
+      description: 'fromDate plus any of rule, startTime, endTime, leaderStaffId, capacity, lastDate. Splits the series (R-1011). 200 { series, updated, cancelled, generated, warnings }; 409 below-booked { sessions[] } refuses all; 400 fromDate before today or not after the first date.'
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/ifMatch' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [fromDate], properties: { fromDate: { type: string, format: date }, rule: { type: object }, startTime: { type: string }, endTime: { type: string }, leaderStaffId: { type: string, format: uuid }, capacity: { type: integer }, lastDate: { type: string, format: date } } } } } }
+      responses:
+        '200': { description: SeriesChange }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '412': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /api/v1/series/{id}/end:
+    post:
+      operationId: endSeries
+      description: '{ lastDate }: sessions after it cancelled as FR-013, detached ones included. Idempotent.'
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/ifMatch' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [lastDate], properties: { lastDate: { type: string, format: date } } } } } }
+      responses: { '200': { description: Series }, '400': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' }, '412': { $ref: '#/components/responses/Problem' }, '428': { $ref: '#/components/responses/Problem' } }
   /api/v1/me/timetable:
     get:
       operationId: myTimetable
