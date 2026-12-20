@@ -6,6 +6,7 @@ import { DatabaseModule } from './database/database.module';
 import { MessagingModule } from './messaging/messaging.module';
 import { ObservabilityModule } from './observability/observability.module';
 import { Keys } from './security/keys.service';
+import { SeriesSchedulerModule } from './series/series-scheduler.module';
 
 /**
  * Everything the two listeners share, built once: the
@@ -24,6 +25,7 @@ export class CoreModule {
         DatabaseModule,
         ClientsModule,
         MessagingModule,
+        SeriesSchedulerModule,
       ],
       providers: [Keys],
       exports: [Keys],

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Counter, Registry } from 'prom-client';
+import { Counter, Gauge, Registry } from 'prom-client';
 
 /**
  * No tenant label: tenant identity is in logs, without a series per
@@ -29,6 +29,12 @@ export class Metrics {
     registers: [this.registry],
   });
 
+  private readonly behind = new Gauge({
+    name: 'scheduling_series_behind',
+    help: 'Active series whose sessions stop short of the window after the last scheduler pass',
+    registers: [this.registry],
+  });
+
   private readonly notices = new Counter({
     name: 'scheduling_cancellation_notices_total',
     help: 'Cancellation emails by outcome',
@@ -53,6 +59,10 @@ export class Metrics {
 
   sessionsGenerated(count: number): void {
     if (count > 0) this.generated.inc(count);
+  }
+
+  seriesBehind(count: number): void {
+    this.behind.set(count);
   }
 
   notice(outcome: 'SENT' | 'NO_ADDRESS' | 'ABANDONED' | 'RETRY'): void {
