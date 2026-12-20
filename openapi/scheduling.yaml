@@ -1,0 +1,184 @@
+openapi: 3.1.0
+info:
+  title: Virtue Scheduling Service
+  version: 1.0.0
+  description: >
+    Activities, sessions, series and bookings (specs/014-scheduling). Staff API under /api/v1 with a
+    staff session; client routes under /api/v1/me with a client session; C34 under /internal/v1 with a
+    001 C21 service token (audience scheduling). Times are the gym's local time; nothing is deleted.
+servers:
+  - url: http://scheduling-service:8090
+paths:
+  /api/v1/activities:
+    get:
+      operationId: listActivities
+      description: Any of activities.write, sessions.write, sessions.read, sessions.read.own, plans.write. Paged by name.
+      security: [{ session: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, ARCHIVED] } }
+        - { name: kind, in: query, schema: { type: string, enum: [FREE, INCLUDED] } }
+        - { name: q, in: query, schema: { type: string, maxLength: 80 } }
+        - { $ref: '#/components/parameters/limit' }
+        - { $ref: '#/components/parameters/cursor' }
+      responses: { '200': { description: '{ items: Activity[], nextCursor }' }, '401': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' } }
+    post:
+      operationId: createActivity
+      security: [{ session: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ActivityInput' } } } }
+      responses: { '201': { $ref: '#/components/responses/Activity' }, '400': { $ref: '#/components/responses/Problem' }, '409': { $ref: '#/components/responses/Problem' } }
+  /api/v1/activities/{id}:
+    get:
+      operationId: getActivity
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses: { '200': { $ref: '#/components/responses/Activity' }, '404': { $ref: '#/components/responses/Problem' } }
+    patch:
+      operationId: updateActivity
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/ifMatch' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { name: { type: string }, description: { type: [string, 'null'] }, kind: { type: string, enum: [FREE, INCLUDED] } } } } } }
+      responses: { '200': { $ref: '#/components/responses/Activity' }, '404': { $ref: '#/components/responses/Problem' }, '409': { $ref: '#/components/responses/Problem' }, '412': { $ref: '#/components/responses/Problem' }, '428': { $ref: '#/components/responses/Problem' } }
+  /api/v1/activities/{id}/archive:
+    post:
+      operationId: archiveActivity
+      description: Ends its series today and cancels its future sessions (FR-013). Idempotent. The activity plus cancelledSessions.
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/ifMatch' }]
+      responses: { '200': { $ref: '#/components/responses/Activity' }, '404': { $ref: '#/components/responses/Problem' }, '412': { $ref: '#/components/responses/Problem' } }
+  /api/v1/activities/{id}/reactivate:
+    post:
+      operationId: reactivateActivity
+      description: Schedules nothing back. Idempotent.
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/ifMatch' }]
+      responses: { '200': { $ref: '#/components/responses/Activity' }, '404': { $ref: '#/components/responses/Problem' }, '412': { $ref: '#/components/responses/Problem' } }
+  /api/v1/sessions:
+    get:
+      operationId: listSessions
+      description: sessions.read, or sessions.read.own (only the sessions one leads). Ordered by startsAt; from-to at most 62 days.
+      security: [{ session: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: branchId, in: query, schema: { type: string, format: uuid } }
+        - { name: activityId, in: query, schema: { type: string, format: uuid } }
+        - { name: leaderStaffId, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { type: string, enum: [SCHEDULED, CANCELLED] } }
+        - { name: leaderInactive, in: query, schema: { type: boolean } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 200 } }
+        - { $ref: '#/components/parameters/cursor' }
+      responses: { '200': { description: '{ items: Session[], nextCursor }' }, '400': { $ref: '#/components/responses/Problem' } }
+    post:
+      operationId: scheduleSession
+      security: [{ session: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SessionInput' } } } }
+      responses:
+        '201': { description: 'Session plus warnings[]', headers: { ETag: { schema: { type: string } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/WriteRefused' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /api/v1/sessions/{id}:
+    get:
+      operationId: getSession
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses: { '200': { $ref: '#/components/responses/Session' }, '404': { $ref: '#/components/responses/Problem' } }
+  /api/v1/series:
+    get:
+      operationId: listSeries
+      security: [{ session: [] }]
+      parameters:
+        - { name: activityId, in: query, schema: { type: string, format: uuid } }
+        - { name: branchId, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, ENDED] } }
+        - { $ref: '#/components/parameters/limit' }
+        - { $ref: '#/components/parameters/cursor' }
+      responses: { '200': { description: '{ items: Series[], nextCursor }' } }
+    post:
+      operationId: createSeries
+      description: Writes its sessions through today plus the session window (R-1002).
+      security: [{ session: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SeriesInput' } } } }
+      responses:
+        '201': { description: '{ series, generated, warnings[] }', headers: { ETag: { schema: { type: string } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/WriteRefused' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /api/v1/series/{id}:
+    get:
+      operationId: getSeries
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses: { '200': { description: Series, headers: { ETag: { schema: { type: string } } } }, '404': { $ref: '#/components/responses/Problem' } }
+components:
+  securitySchemes:
+    session: { type: http, scheme: bearer, bearerFormat: 'Staff session (001 tokens.md)' }
+    clientSession: { type: http, scheme: bearer, bearerFormat: 'Client session (013)' }
+    serviceToken: { type: http, scheme: bearer, bearerFormat: 'Service token (001 C21, aud scheduling)' }
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    ifMatch: { name: If-Match, in: header, required: true, schema: { type: string }, description: 'The ETag (version) last read' }
+    limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+    cursor: { name: cursor, in: query, schema: { type: string } }
+  responses:
+    Activity: { description: An activity, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/Activity' } } } }
+    Session: { description: A session, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } } }
+    WriteRefused: { description: 'branch-not-active, leader-not-active, activity-archived or end-before-start', content: { application/problem+json: { schema: { type: object, required: [type, title, status] } } } }
+    Problem: { description: "001's problem details", content: { application/problem+json: { schema: { type: object, required: [type, title, status] } } } }
+  schemas:
+    Activity:
+      type: object
+      properties:
+        activityId: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: [string, 'null'] }
+        kind: { type: string, enum: [FREE, INCLUDED] }
+        status: { type: string, enum: [ACTIVE, ARCHIVED] }
+        version: { type: integer }
+    ActivityInput:
+      type: object
+      required: [name, kind]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: string, maxLength: 1000 }
+        kind: { type: string, enum: [FREE, INCLUDED] }
+    Session:
+      type: object
+      properties:
+        sessionId: { type: string, format: uuid }
+        activityId: { type: string, format: uuid }
+        activityName: { type: string }
+        branchId: { type: string, format: uuid }
+        branchName: { type: [string, 'null'] }
+        leaderStaffId: { type: string, format: uuid }
+        leaderName: { type: [string, 'null'] }
+        seriesId: { type: [string, 'null'], format: uuid }
+        localDate: { type: string, format: date }
+        startTime: { type: string, pattern: '^\d{2}:\d{2}$' }
+        endTime: { type: string, pattern: '^\d{2}:\d{2}$' }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        capacity: { type: integer }
+        booked: { type: integer }
+        free: { type: integer }
+        status: { type: string, enum: [SCHEDULED, CANCELLED] }
+        detached: { type: boolean }
+        leaderInactive: { type: boolean }
+        overlapsLeader: { type: boolean }
+        version: { type: integer }
+    SessionInput:
+      type: object
+      required: [activityId, branchId, localDate, startTime, endTime, leaderStaffId, capacity]
+    Rule:
+      oneOf:
+        - { type: object, required: [kind, interval, weekdays], properties: { kind: { const: WEEKLY }, interval: { type: integer, minimum: 1 }, weekdays: { type: array, items: { type: integer, minimum: 1, maximum: 7 }, minItems: 1 } } }
+        - { type: object, required: [kind, interval, monthDay], properties: { kind: { const: MONTHLY_DAY }, interval: { type: integer, minimum: 1 }, monthDay: { type: integer, minimum: 1, maximum: 31 } } }
+        - { type: object, required: [kind, interval, ordinal, weekday], properties: { kind: { const: MONTHLY_WEEKDAY }, interval: { type: integer, minimum: 1 }, ordinal: { enum: [1, 2, 3, 4, -1] }, weekday: { type: integer, minimum: 1, maximum: 7 } } }
+    SeriesInput:
+      type: object
+      required: [activityId, branchId, rule, startTime, endTime, leaderStaffId, capacity, firstDate]
+      properties:
+        rule: { $ref: '#/components/schemas/Rule' }
+        lastDate: { type: string, format: date }
