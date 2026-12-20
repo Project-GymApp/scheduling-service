@@ -80,8 +80,8 @@ describe('isolation', () => {
     const documented: string[] = [];
     let path = '';
     for (const line of yaml.split('\n')) {
-      const p = /^ {2}(\/api\/\S+):/.exec(line);
-      if (p) path = p[1];
+      const p = /^ {2}(\/\S+):/.exec(line);
+      if (p) path = p[1].startsWith('/api/') ? p[1] : ''; // C34 (/internal) has its own contract test
       const m = /^ {4}(get|post|put|patch|delete):/.exec(line);
       if (m && path) documented.push(`${m[1].toUpperCase()} ${path}`);
     }
