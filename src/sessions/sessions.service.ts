@@ -9,6 +9,8 @@ import type { Session as StaffSession } from '../common/interfaces/session.inter
 import { TenantTransaction } from '../database/tenant-transaction.service';
 import { OutboxService } from '../messaging/outbox.service';
 import { addDays } from '../series/recurrence';
+import { cancelSessions } from './cancellation';
+import type { ChangeSessionDto } from './dto/change-session.dto';
 import type { ListSessionsDto } from './dto/list-sessions.dto';
 import type { ScheduleSessionDto } from './dto/schedule-session.dto';
 import { Session } from './entities/session.entity';
@@ -124,6 +126,67 @@ export class SessionsService {
     });
     const labels = await this.labels.for(auth.tenantId, { branchIds: true, staffIds: [dto.leaderStaffId] });
     return { session: view(written.row, written.names, written.overlaps, labels), warnings: written.warnings };
+  }
+
+  /**
+   * One session's leader, time or capacity (FR-008): it leaves its series'
+   * edits for good (`detached`). Not once started; never below its bookings.
+   */
+  async change(auth: StaffSession, sessionId: string, version: number, dto: ChangeSessionDto): Promise<{ session: SessionView; warnings: Warning[] }> {
+    const before = await this.transaction.run(auth.tenantId, (em) => findVisible(em, auth, sessionId));
+    const { timezone } = await this.checks.check(auth, { branchId: before.branchId, leaderStaffId: dto.leaderStaffId });
+    const written = await this.transaction.run(auth.tenantId, async (em) => {
+      const row = await findVisible(em, auth, sessionId, true);
+      if (row.version !== version) throw ApiError.preconditionFailed();
+      if (row.status !== 'SCHEDULED') throw ApiError.conflict('session-cancelled', 'The session was cancelled');
+      if (row.startsAt <= new Date()) throw ApiError.conflict('session-started', 'The session has already started');
+      const next = {
+        localDate: dto.localDate ?? row.localDate,
+        startTime: dto.startTime ?? row.startTime.slice(0, 5),
+        endTime: dto.endTime ?? row.endTime.slice(0, 5),
+        leaderStaffId: dto.leaderStaffId ?? row.leaderStaffId,
+        capacity: dto.capacity ?? row.capacity,
+      };
+      if (next.endTime <= next.startTime) throw ApiError.unprocessable('end-before-start', 'The session ends before it starts');
+      if (next.capacity < row.bookedCount) throw ApiError.conflict('below-booked', 'The capacity is below the places already booked', { booked: row.bookedCount });
+      const changed = (Object.keys(next) as Array<keyof typeof next>).filter((k) => String(next[k]) !== String(k === 'startTime' || k === 'endTime' ? row[k].slice(0, 5) : row[k]));
+      if (changed.length) {
+        await em.update(Session, { id: sessionId }, {
+          ...next,
+          startsAt: toInstant(next.localDate, next.startTime, timezone),
+          endsAt: toInstant(next.localDate, next.endTime, timezone),
+          detached: true,
+          ...(changed.includes('leaderStaffId') ? { leaderInactive: false } : {}),
+          version: () => 'version + 1',
+          updatedAt: () => 'now()',
+        });
+        await this.outbox.announce(em, {
+          tenantId: auth.tenantId,
+          eventType: 'scheduling.session.changed',
+          actor: { type: 'STAFF', staffId: auth.staffId },
+          payload: { sessionId, seriesId: row.seriesId, changedFields: changed },
+        });
+      }
+      const now = await em.findOneByOrFail(Session, { id: sessionId });
+      return { row: now, warnings: changed.length ? await leaderOverlaps(em, [sessionId]) : [], ...(await this.decorations(em, [now])) };
+    });
+    const labels = await this.labels.for(auth.tenantId, { branchIds: true, staffIds: [written.row.leaderStaffId] });
+    return { session: view(written.row, written.names, written.overlaps, labels), warnings: written.warnings };
+  }
+
+  /** Cancels the session and its places (FR-012, FR-013); kept, with who and when. Idempotent. */
+  async cancel(auth: StaffSession, sessionId: string, version: number): Promise<SessionView> {
+    const done = await this.transaction.run(auth.tenantId, async (em) => {
+      const row = await findVisible(em, auth, sessionId, true);
+      if (row.status === 'SCHEDULED') {
+        if (row.version !== version) throw ApiError.preconditionFailed();
+        await cancelSessions(em, this.outbox, auth.tenantId, [sessionId], { type: 'STAFF', staffId: auth.staffId });
+      }
+      const now = await em.findOneByOrFail(Session, { id: sessionId });
+      return { row: now, ...(await this.decorations(em, [now])) };
+    });
+    const labels = await this.labels.for(auth.tenantId, { branchIds: true, staffIds: [done.row.leaderStaffId] });
+    return view(done.row, done.names, done.overlaps, labels);
   }
 
   /** Activity names and leader overlaps for a page of rows, in the same transaction. */
