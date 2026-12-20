@@ -43,6 +43,12 @@ export class ActivitiesService {
     });
   }
 
+  /** C34's answer: what a plan needs to know of an activity. */
+  async summary(tenantId: string, activityId: string): Promise<{ activityId: string; name: string; kind: Activity['kind']; status: Activity['status'] }> {
+    const a = await this.transaction.run(tenantId, (em) => find(em, activityId));
+    return { activityId: a.id, name: a.name, kind: a.kind, status: a.status };
+  }
+
   async get(session: Session, activityId: string): Promise<ActivityView> {
     return this.transaction.run(session.tenantId, async (em) => view(await find(em, activityId)));
   }
