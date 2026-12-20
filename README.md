@@ -1,0 +1,73 @@
+# Virtue Scheduling Service
+
+The gym's timetable: activities, the sessions staff publish (one-off or repeating weekly or monthly),
+and clients' bookings - made in the portal or at the front desk, never more than a session's places.
+Cancelled sessions are emailed to the clients who held a place.
+
+Specification: `specs/014-scheduling` in the Virtue SaaS repository (`spec.md`, `plan.md`,
+`research.md` R-1001-R-1021, `data-model.md`, `contracts/`, `quickstart.md`).
+
+## Architecture
+
+NestJS 11 on Node 24 · PostgreSQL through TypeORM (own `DataSource`, no `@nestjs/typeorm`) · RabbitMQ
+through `amqplib` · peers through `@nestjs/axios` · `jose` · `@nestjs/config`, `class-validator`,
+`@nestjs/terminus`, `prom-client`.
+
+| Port | Surface |
+|---|---|
+| `8090` | `/api/v1` staff routes (staff sessions, five permissions) · `/api/v1/me` client routes (client sessions) · `/internal/v1/activities/{id}` (C34, C21 service tokens) |
+| `8190` | `/health/live`, `/health/ready` (own database), `/metrics` |
+
+```text
+src/
+  activities/  series/  sessions/  bookings/  settings/  notices/
+  clients/        People (C2, C3, C4, C35), Organization (C5, C6, C18, C23), Billing (C33); answers validated (dto/)
+  common/         guards (staff and client sessions, @RequiresPermission, C21 service tokens), filters,
+                  pipes, validators, request interfaces
+  messaging/      outbox, relay, broker (exchange virtue.scheduling), consumers
+  database/       DataSource, TenantTransaction, naming strategy, migrations (sql/ carries the SQL)
+  security/  health/  observability/  config/
+```
+
+Each feature folder follows Virtue SaaS `specs/011-nestjs-refactor/contracts/service-template.md`.
+
+### Persistence
+
+Every unit of work runs through `TenantTransaction`: `run(tenantId, em => ...)` fixes the gym
+(`virtue.tenant_id`) so row-level security sees exactly one; `system()` fixes none (relay, readiness);
+`platform()` sets `virtue.platform`, which only the SELECT policies on `series` and
+`cancellation_notices` admit - the series scheduler and the notice worker find work across gyms with
+it and write each gym's rows through `run` (R-1018).
+
+## What this service must never have
+
+1. **A DELETE** - in a grant, a statement or a route. Activities are archived, series ended, sessions
+   and bookings cancelled. `tests/integration/schema.spec.ts`, `tests/architecture/`.
+2. **More bookings than places.** `CHECK (booked_count BETWEEN 0 AND capacity)` holds it whatever the
+   code does; a booking is one conditional `UPDATE` (R-1005).
+3. **A client's address.** The cancellation email reads it from People when it is sent; nothing here
+   stores it (R-1012).
+4. **A booking on a guess.** Billing unreachable refuses with `503 eligibility-unavailable` (R-1006).
+
+## Local development
+
+```bash
+pnpm install
+docker compose up -d          # PostgreSQL on 5440, RabbitMQ on 5672
+cp .env.example .env
+pnpm migrate
+pnpm start:dev
+```
+
+With the other services: Virtue SaaS `platform/README.md`.
+
+### Tests
+
+```bash
+TEST_DB_URL=postgres://scheduling_owner:owner_password@127.0.0.1:5440/scheduling \
+TEST_AMQP_URL=amqp://virtue:virtue@127.0.0.1:5672/scheduling-test pnpm test
+```
+
+Without them, Testcontainers starts PostgreSQL and RabbitMQ. Use `127.0.0.1`, not `localhost`.
+
+Operations: [`docs/operations.md`](docs/operations.md). Security notes: [`SECURITY.md`](SECURITY.md).
