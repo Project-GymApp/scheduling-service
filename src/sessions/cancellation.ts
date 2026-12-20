@@ -24,7 +24,7 @@ export async function cancelSessions(em: EntityManager, outbox: OutboxService, t
     .update(Session)
     .set({ status: 'CANCELLED', bookedCount: 0, cancelledAt: () => 'now()', cancelledByType: actor.type, cancelledByStaffId: staffId, version: () => 'version + 1', updatedAt: () => 'now()' })
     .where("id IN (:...ids) AND status = 'SCHEDULED'", { ids: sessionIds })
-    .returning(['id', 'series_id', 'activity_id', 'branch_id', 'local_date', 'start_time', 'starts_at'])
+    .returning('id, series_id, activity_id, branch_id, local_date::text AS local_date, start_time, starts_at')
     .execute();
   const sessions = cancelled.raw as Array<{ id: string; series_id: string | null; activity_id: string; branch_id: string; local_date: string; start_time: string; starts_at: Date }>;
   if (!sessions.length) return [];
@@ -34,7 +34,7 @@ export async function cancelSessions(em: EntityManager, outbox: OutboxService, t
     .update(Booking)
     .set({ status: 'CANCELLED_BY_GYM', endedAt: () => 'now()', endedByType: actor.type, endedByStaffId: staffId })
     .where("session_id IN (:...ids) AND status = 'ACTIVE'", { ids: sessions.map((s) => s.id) })
-    .returning(['id', 'session_id', 'client_id'])
+    .returning('id, session_id, client_id')
     .execute();
   const bookings = ended.raw as Array<{ id: string; session_id: string; client_id: string }>;
 
@@ -50,7 +50,15 @@ export async function cancelSessions(em: EntityManager, outbox: OutboxService, t
       tenantId,
       eventType: 'scheduling.session.cancelled',
       actor,
-      payload: { sessionId: s.id, seriesId: s.series_id, activityId: s.activity_id, branchId: s.branch_id, localDate: s.local_date, startTime: String(s.start_time).slice(0, 5) },
+      payload: {
+        sessionId: s.id,
+        seriesId: s.series_id,
+        activityId: s.activity_id,
+        branchId: s.branch_id,
+        localDate: s.local_date,
+        startTime: String(s.start_time).slice(0, 5),
+        cancelledBookings: bookings.filter((b) => b.session_id === s.id).length,
+      },
     });
   }
   for (const b of bookings) {
