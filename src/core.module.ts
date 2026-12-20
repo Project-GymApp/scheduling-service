@@ -5,6 +5,7 @@ import { loadConfig } from './config/app-config';
 import { DatabaseModule } from './database/database.module';
 import { MessagingModule } from './messaging/messaging.module';
 import { ObservabilityModule } from './observability/observability.module';
+import { NoticesModule } from './notices/notices.module';
 import { Keys } from './security/keys.service';
 import { SeriesSchedulerModule } from './series/series-scheduler.module';
 
@@ -26,6 +27,7 @@ export class CoreModule {
         ClientsModule,
         MessagingModule,
         SeriesSchedulerModule,
+        NoticesModule,
       ],
       providers: [Keys],
       exports: [Keys],
