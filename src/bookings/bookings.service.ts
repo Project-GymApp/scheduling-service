@@ -107,12 +107,13 @@ export class BookingsService {
   /**
    * The client gives up the place before the start (FR-019): kept as
    * `CANCELLED_BY_CLIENT`, the place freed, in one transaction. Already
-   * cancelled is an answer, not a change. `mine` limits it to the caller's own.
+   * cancelled is an answer, not a change. `clientId` limits it to the caller's
+   * own; `visible`, for staff, to bookings on sessions they may see.
    */
-  async cancel(tenantId: string, bookingId: string, actor: Booker, mine: { clientId?: string } = {}): Promise<BookingView> {
+  async cancel(tenantId: string, bookingId: string, actor: Booker, only: { clientId?: string; visible?: SessionFilter } = {}): Promise<BookingView> {
     return this.transaction.run(tenantId, async (em) => {
-      const b = await em.findOne(Booking, { where: { id: bookingId, ...(mine.clientId ? { clientId: mine.clientId } : {}) }, lock: { mode: 'pessimistic_write' } });
-      if (!b) throw ApiError.notFound();
+      const b = await em.findOne(Booking, { where: { id: bookingId, ...(only.clientId ? { clientId: only.clientId } : {}) }, lock: { mode: 'pessimistic_write' } });
+      if (!b || (only.visible && !(await only.visible(em, b.sessionId)))) throw ApiError.notFound();
       if (b.status === 'ACTIVE') {
         const freed = await em
           .createQueryBuilder()
