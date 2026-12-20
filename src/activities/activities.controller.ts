@@ -61,7 +61,7 @@ export class ActivitiesController {
   }
 }
 
-function tagged(res: Response, a: ActivityView): ActivityView {
+function tagged<T extends ActivityView>(res: Response, a: T): T {
   res.setHeader('ETag', etag(a.version));
   return a;
 }

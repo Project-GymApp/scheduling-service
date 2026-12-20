@@ -12,13 +12,13 @@ export class SeriesController {
   constructor(private readonly series: SeriesService) {}
 
   @Get()
-  @RequiresPermission('sessions.read', 'sessions.read.own', 'sessions.write')
+  @RequiresPermission('sessions.read', 'sessions.read.own')
   list(@Query() q: ListSeriesDto, @Req() req: AuthenticatedRequest) {
     return this.series.list(req.auth, q);
   }
 
   @Get(':id')
-  @RequiresPermission('sessions.read', 'sessions.read.own', 'sessions.write')
+  @RequiresPermission('sessions.read', 'sessions.read.own')
   async get(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest, @Res({ passthrough: true }) res: Response) {
     const series = await this.series.get(req.auth, id);
     res.setHeader('ETag', etag(series.version));

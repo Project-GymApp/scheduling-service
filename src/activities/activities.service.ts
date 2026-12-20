@@ -114,11 +114,12 @@ export class ActivitiesService {
    * Reactivate brings back only the activity. Already in that state is an
    * answer, not a change.
    */
-  async setStatus(session: Session, activityId: string, version: number, status: 'ACTIVE' | 'ARCHIVED'): Promise<ActivityView> {
+  async setStatus(session: Session, activityId: string, version: number, status: 'ACTIVE' | 'ARCHIVED'): Promise<ActivityView & { cancelledSessions: number }> {
     return this.transaction.run(session.tenantId, async (em) => {
       const row = await find(em, activityId, true);
-      if (row.status === status) return view(row);
+      if (row.status === status) return { ...view(row), cancelledSessions: 0 };
       if (row.version !== version) throw ApiError.preconditionFailed();
+      let cancelled: string[] = [];
       await em.update(Activity, { id: activityId }, { status, version: () => 'version + 1', updatedAt: () => 'now()' });
       const actor = { type: 'STAFF', staffId: session.staffId } as const;
       if (status === 'ARCHIVED') {
@@ -138,7 +139,7 @@ export class ActivitiesService {
           .select('s.id', 'id')
           .where("s.activityId = :activityId AND s.status = 'SCHEDULED' AND s.startsAt > now()", { activityId })
           .getRawMany<{ id: string }>();
-        await cancelSessions(em, this.outbox, session.tenantId, future.map((f) => f.id), actor);
+        cancelled = await cancelSessions(em, this.outbox, session.tenantId, future.map((f) => f.id), actor);
       }
       await this.outbox.announce(em, {
         tenantId: session.tenantId,
@@ -146,7 +147,7 @@ export class ActivitiesService {
         actor,
         payload: { activityId, name: row.name, kind: row.kind },
       });
-      return view(await find(em, activityId));
+      return { ...view(await find(em, activityId)), cancelledSessions: cancelled.length };
     });
   }
 }
