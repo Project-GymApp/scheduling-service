@@ -14,7 +14,7 @@ import { Session } from '../sessions/entities/session.entity';
 import { horizonDays } from '../settings/horizon';
 import { Booking } from './entities/booking.entity';
 import { assertEligible, noticeFor } from './eligibility';
-import type { Booked } from './interfaces/booking-view.interface';
+import type { Booked, BookingView } from './interfaces/booking-view.interface';
 
 type Booker = Exclude<Actor, { type: 'SYSTEM' }>;
 
@@ -102,6 +102,41 @@ export class BookingsService {
       }
       throw err;
     }
+  }
+
+  /**
+   * The client gives up the place before the start (FR-019): kept as
+   * `CANCELLED_BY_CLIENT`, the place freed, in one transaction. Already
+   * cancelled is an answer, not a change. `mine` limits it to the caller's own.
+   */
+  async cancel(tenantId: string, bookingId: string, actor: Booker, mine: { clientId?: string } = {}): Promise<BookingView> {
+    return this.transaction.run(tenantId, async (em) => {
+      const b = await em.findOne(Booking, { where: { id: bookingId, ...(mine.clientId ? { clientId: mine.clientId } : {}) }, lock: { mode: 'pessimistic_write' } });
+      if (!b) throw ApiError.notFound();
+      if (b.status === 'ACTIVE') {
+        const freed = await em
+          .createQueryBuilder()
+          .update(Session)
+          .set({ bookedCount: () => 'booked_count - 1', updatedAt: () => 'now()' })
+          .where('id = :sessionId AND starts_at > now()', { sessionId: b.sessionId })
+          .execute();
+        if (freed.affected !== 1) throw ApiError.conflict('session-started', 'The session has already started');
+        await em.update(Booking, { id: b.id }, {
+          status: 'CANCELLED_BY_CLIENT',
+          endedAt: () => 'now()',
+          endedByType: actor.type,
+          endedByStaffId: actor.type === 'STAFF' ? actor.staffId : null,
+        });
+        await this.outbox.announce(em, {
+          tenantId,
+          eventType: 'scheduling.booking.cancelled',
+          actor,
+          payload: { bookingId: b.id, sessionId: b.sessionId, clientId: b.clientId, endedAs: 'CLIENT' },
+        });
+      }
+      const now = await em.findOneByOrFail(Booking, { id: bookingId });
+      return { bookingId: now.id, sessionId: now.sessionId, clientId: now.clientId, status: now.status, bookedAt: now.bookedAt.toISOString() };
+    });
   }
 }
 
