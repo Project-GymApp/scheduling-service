@@ -143,6 +143,13 @@ paths:
         '409': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
         '503': { $ref: '#/components/responses/Problem' }
+  /api/v1/me/bookings/{bookingId}/cancel:
+    post:
+      operationId: cancelMyBooking
+      description: Before the session starts; the booking is kept as CANCELLED_BY_CLIENT and the place freed. Idempotent. Another client's is 404.
+      security: [{ clientSession: [] }]
+      parameters: [{ name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { '200': { description: Booking }, '404': { $ref: '#/components/responses/Problem' }, '409': { $ref: '#/components/responses/Problem' } }
 components:
   securitySchemes:
     session: { type: http, scheme: bearer, bearerFormat: 'Staff session (001 tokens.md)' }
