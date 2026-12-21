@@ -1,3 +1,4 @@
+import { Metrics } from '../../src/observability/metrics';
 import { asOwner } from '../support/db';
 import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
@@ -29,5 +30,8 @@ describe('the last place', () => {
       );
       expect([row.booked_count, Number(row.n)]).toEqual([1, 1]);
     }
+    // The outcomes are counted, by outcome alone: no gym, no person.
+    const lines = (await service.core.get(Metrics, { strict: false }).scrape()).split('\n').filter((l) => l.startsWith('scheduling_bookings_total'));
+    expect(lines.sort()).toEqual(['scheduling_bookings_total{outcome="full"} 980', 'scheduling_bookings_total{outcome="made"} 20']);
   }, 300_000);
 });
