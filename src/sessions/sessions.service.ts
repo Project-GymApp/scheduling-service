@@ -37,15 +37,20 @@ export class SessionsService {
     private readonly transaction: TenantTransaction,
   ) {}
 
+  /** `leaderInactive=true` is the list of sessions ahead needing a new leader (Q7): for those who can assign one, with no date limit unless asked. */
   async list(auth: StaffSession, q: ListSessionsDto): Promise<{ items: SessionView[]; nextCursor: string | null }> {
-    const from = q.from ?? new Date().toISOString().slice(0, 10);
+    if (q.leaderInactive && !auth.perms.includes('sessions.write')) throw ApiError.forbidden();
+    // A day back in UTC, so a session still ahead tonight in the gym's own zone is not missed; startsAt decides.
+    const from = q.from ?? addDays(new Date().toISOString().slice(0, 10), q.leaderInactive ? -1 : 0);
     const to = q.to ?? addDays(from, MAX_RANGE_DAYS);
     if (to < from || addDays(from, MAX_RANGE_DAYS) < to) throw ApiError.badRequest(['to']);
     const limit = q.limit ?? 200;
     const after = decodeCursor(q.cursor);
     const page = await this.transaction.run(auth.tenantId, async (em) => {
       const query = visibleOnly(em.createQueryBuilder(Session, 's'), 's', visibilityOf(auth))
-        .andWhere('s.localDate BETWEEN :from AND :to', { from, to });
+        .andWhere('s.localDate >= :from', { from });
+      if (q.to || !q.leaderInactive) query.andWhere('s.localDate <= :to', { to });
+      if (q.leaderInactive) query.andWhere("s.startsAt > now() AND s.status = 'SCHEDULED'");
       if (q.branchId) query.andWhere('s.branchId = :branchId', { branchId: q.branchId });
       if (q.activityId) query.andWhere('s.activityId = :activityId', { activityId: q.activityId });
       if (q.leaderStaffId) query.andWhere('s.leaderStaffId = :leaderStaffId', { leaderStaffId: q.leaderStaffId });
