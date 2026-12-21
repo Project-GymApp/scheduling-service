@@ -64,7 +64,7 @@ paths:
         - { name: activityId, in: query, schema: { type: string, format: uuid } }
         - { name: leaderStaffId, in: query, schema: { type: string, format: uuid } }
         - { name: status, in: query, schema: { type: string, enum: [SCHEDULED, CANCELLED] } }
-        - { name: leaderInactive, in: query, schema: { type: boolean } }
+        - { name: leaderInactive, in: query, description: 'true needs sessions.write: sessions ahead whose leader was deactivated, with no date limit unless from/to ask one', schema: { type: boolean } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 200 } }
         - { $ref: '#/components/parameters/cursor' }
       responses: { '200': { description: '{ items: Session[], nextCursor }' }, '400': { $ref: '#/components/responses/Problem' } }
@@ -233,6 +233,19 @@ paths:
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
         - { $ref: '#/components/parameters/cursor' }
       responses: { '200': { description: '{ items, nextCursor }' }, '403': { $ref: '#/components/responses/Problem' } }
+  /api/v1/scheduling/settings:
+    get:
+      operationId: getSettings
+      description: Any scheduling permission. A gym that never changed them answers the default, 7 days, with ETag "0".
+      security: [{ session: [] }]
+      responses: { '200': { $ref: '#/components/responses/Settings' } }
+    put:
+      operationId: putSettings
+      description: sessions.write. If-Match "0" writes the first row.
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/ifMatch' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
+      responses: { '200': { $ref: '#/components/responses/Settings' }, '400': { $ref: '#/components/responses/Problem' }, '412': { $ref: '#/components/responses/Problem' }, '428': { $ref: '#/components/responses/Problem' } }
   /internal/v1/activities/{id}:
     get:
       operationId: c34GetActivity
@@ -253,11 +266,17 @@ components:
     limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
     cursor: { name: cursor, in: query, schema: { type: string } }
   responses:
+    Settings: { description: The gym's settings, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
     Activity: { description: An activity, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/Activity' } } } }
     Session: { description: A session, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } } }
     WriteRefused: { description: 'branch-not-active, leader-not-active, activity-archived or end-before-start', content: { application/problem+json: { schema: { type: object, required: [type, title, status] } } } }
     Problem: { description: "001's problem details", content: { application/problem+json: { schema: { type: object, required: [type, title, status] } } } }
   schemas:
+    Settings:
+      type: object
+      required: [bookingHorizonDays]
+      properties:
+        bookingHorizonDays: { type: integer, minimum: 1, maximum: 60, default: 7 }
     Activity:
       type: object
       properties:

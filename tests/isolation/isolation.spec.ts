@@ -63,6 +63,8 @@ describe('isolation', () => {
     { method: 'POST', path: '/api/v1/series/{id}/end', id: 'series', body: { lastDate: '2099-01-01' }, ifMatch: true },
     { method: 'POST', path: '/api/v1/bookings/{id}/cancel', id: 'booking' },
     { method: 'GET', path: '/api/v1/clients/{clientId}/bookings', id: 'client' },
+    { method: 'GET', path: '/api/v1/scheduling/settings' },
+    { method: 'PUT', path: '/api/v1/scheduling/settings', body: { bookingHorizonDays: 7 }, ifMatch: true },
   ];
   const ME: Route[] = [
     { method: 'GET', path: '/api/v1/me/timetable' },
