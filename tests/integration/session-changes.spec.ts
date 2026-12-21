@@ -82,13 +82,53 @@ describe('changing sessions and series', () => {
 
     const all = await sessionsOf(seriesId);
     expect(all.filter((x) => x.local_date < from).every((x) => x.series_id === seriesId && x.start_time === '18:00:00' && x.status === 'SCHEDULED')).toBe(true);
-    expect(all.find((x) => x.id === detachedId)).toMatchObject({ series_id: seriesId, status: 'SCHEDULED', start_time: '18:00:00' });
+    expect(all.find((x) => x.id === detachedId)).toMatchObject({ series_id: newId, status: 'SCHEDULED', start_time: '18:00:00', detached: true });
     expect(all.find((x) => x.id === kept.id)).toMatchObject({ series_id: newId, start_time: '19:00:00', status: 'SCHEDULED' });
     expect(all.find((x) => x.id === gone.id)).toMatchObject({ status: 'CANCELLED' });
     const [{ status }] = await asOwner<{ status: string }>('SELECT status FROM bookings WHERE session_id = $1', [kept.id]);
     expect(status).toBe('ACTIVE');
     const old = await read(`/api/v1/series/${seriesId}`);
     expect(old.body.lastDate).toBe(addDays(from, -1));
+  });
+
+  it('a series change never writes a second session on a date edited, moved or cancelled one by one; ending the new series reaches them', async () => {
+    const { seriesId, etag } = await daily();
+    const before = await sessionsOf(seriesId);
+    const [edited, moved, cancelled] = [before[4], before[5], before[6]];
+    const write = async (id: string, path: string, body?: unknown) => {
+      const { etag: v } = await read(`/api/v1/sessions/${id}`);
+      return service.call(body ? 'PATCH' : 'POST', `/api/v1/sessions/${id}${path}`, gym.manager, body, { 'If-Match': v! });
+    };
+    expect((await write(edited.id, '', { capacity: 4 })).status).toBe(200);
+    // Moved onto a date that has its own session of the series: both stand.
+    expect((await write(moved.id, '', { localDate: before[8].local_date, startTime: '09:00', endTime: '10:00' })).status).toBe(200);
+    expect((await write(cancelled.id, '/cancel')).status).toBe(200);
+
+    const res = await service.call('POST', `/api/v1/series/${seriesId}/change`, gym.manager, { fromDate: before[3].local_date, startTime: '19:00', endTime: '20:00' }, { 'If-Match': etag });
+    expect(res.status).toBe(200);
+    const newId = res.body.series.seriesId;
+    const after = (await sessionsOf(seriesId)).filter((x) => x.local_date >= before[3].local_date);
+    const on = (date: string) => after.filter((x) => x.local_date === date).map((x) => [x.id, x.start_time, x.status, x.series_id]);
+    expect(on(edited.local_date)).toEqual([[edited.id, '18:00:00', 'SCHEDULED', newId]]);
+    expect(on(moved.local_date)).toEqual([]);
+    expect(on(cancelled.local_date)).toEqual([[cancelled.id, '18:00:00', 'CANCELLED', newId]]);
+    expect(on(before[8].local_date)).toHaveLength(2);
+
+    const end = await service.call('POST', `/api/v1/series/${newId}/end`, gym.manager, { lastDate: before[3].local_date }, { 'If-Match': res.etag! });
+    expect(end.status).toBe(200);
+    const left = (await sessionsOf(seriesId)).filter((x) => x.local_date > before[3].local_date && x.status === 'SCHEDULED');
+    expect(left).toEqual([]);
+  });
+
+  it('days a change dropped come back when a later change produces them again', async () => {
+    const { seriesId, etag } = await daily();
+    const before = await sessionsOf(seriesId);
+    const from = before[3].local_date;
+    const weekly = await service.call('POST', `/api/v1/series/${seriesId}/change`, gym.manager, { fromDate: from, rule: { kind: 'WEEKLY', interval: 1, weekdays: [1] } }, { 'If-Match': etag });
+    const back = await service.call('POST', `/api/v1/series/${weekly.body.series.seriesId}/change`, gym.manager, { fromDate: addDays(from, 1), rule: { kind: 'WEEKLY', interval: 1, weekdays: [1, 2, 3, 4, 5, 6, 7] } }, { 'If-Match': weekly.etag! });
+    expect(back.status).toBe(200);
+    const dates = await asOwner<{ d: string }>("SELECT to_char(local_date, 'YYYY-MM-DD') AS d FROM sessions WHERE series_id = $1 AND status = 'SCHEDULED' ORDER BY 1", [back.body.series.seriesId]);
+    expect(dates.map((x) => x.d)).toEqual(before.filter((x) => x.local_date > from).map((x) => x.local_date));
   });
 
   it('refuses a series change that leaves a session below its bookings, changing nothing', async () => {

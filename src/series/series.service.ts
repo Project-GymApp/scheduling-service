@@ -98,7 +98,9 @@ export class SeriesService {
    * "From D on" (R-1011): the series ends at D - 1 and a new one starts at D.
    * Its sessions on or after D that were not edited one by one move to the new
    * series when the new rule still produces their date (bookings kept), are
-   * cancelled when it does not, and missing dates are written. Any session
+   * cancelled when it does not, and missing dates are written. Sessions edited
+   * or cancelled one by one pass to the new series as they are, so their dates
+   * are not written again and ending it reaches them (FR-008). Any session
    * left below its bookings refuses the whole change.
    */
   async change(auth: StaffSession, seriesId: string, version: number, dto: ChangeSeriesDto): Promise<SeriesChange> {
@@ -172,6 +174,13 @@ export class SeriesService {
           updatedAt: () => 'now()',
         });
       }
+      // Those the rule drops stay with the old series: a later change may write their dates again.
+      await em
+        .createQueryBuilder()
+        .update(Session)
+        .set({ seriesId: id })
+        .where("series_id = :old AND series_date >= :from AND (detached OR status = 'CANCELLED')", { old: old.id, from: dto.fromDate })
+        .execute();
       const cancelled = await cancelSessions(em, this.outbox, auth.tenantId, dropped.map((x) => x.id), actor);
       const generated = await generate(em, fresh, dto.fromDate > today ? dto.fromDate : today, this.windowEnd(today));
       await this.outbox.announce(em, {

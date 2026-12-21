@@ -42,9 +42,9 @@ describe('schema (T012)', () => {
         [ids.series, tenant, ids.activity, randomUUID(), randomUUID()],
       );
       await db.query(
-        `INSERT INTO sessions (id, tenant_id, activity_id, branch_id, series_id, local_date, start_time, end_time, starts_at, ends_at,
+        `INSERT INTO sessions (id, tenant_id, activity_id, branch_id, series_id, series_date, local_date, start_time, end_time, starts_at, ends_at,
                                leader_staff_id, capacity)
-         VALUES ($1, $2, $3, $4, $5, '2027-01-04', '18:00', '19:00', '2027-01-04T23:00:00Z', '2027-01-05T00:00:00Z', $6, 2)`,
+         VALUES ($1, $2, $3, $4, $5, '2027-01-04', '2027-01-04', '18:00', '19:00', '2027-01-04T23:00:00Z', '2027-01-05T00:00:00Z', $6, 2)`,
         [ids.session, tenant, ids.activity, randomUUID(), ids.series, randomUUID()],
       );
       await db.query(`INSERT INTO bookings (id, tenant_id, session_id, client_id, booked_by_type) VALUES ($1, $2, $3, $4, 'CLIENT')`, [ids.booking, tenant, ids.session, randomUUID()]);
