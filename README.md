@@ -53,7 +53,7 @@ it and write each gym's rows through `run` (R-1018).
 
 ```bash
 pnpm install
-docker compose up -d          # PostgreSQL on 5440, RabbitMQ on 5672
+docker compose up -d          # PostgreSQL on 5446, RabbitMQ on 5672
 cp .env.example .env
 pnpm migrate
 pnpm start:dev
@@ -64,7 +64,7 @@ With the other services: Virtue SaaS `platform/README.md`.
 ### Tests
 
 ```bash
-TEST_DB_URL=postgres://scheduling_owner:owner_password@127.0.0.1:5440/scheduling \
+TEST_DB_URL=postgres://scheduling_owner:owner_password@127.0.0.1:5446/scheduling \
 TEST_AMQP_URL=amqp://virtue:virtue@127.0.0.1:5672/scheduling-test pnpm test
 ```
 
