@@ -20,6 +20,7 @@ export class Series {
   @Column('time') startTime!: string;
   @Column('time') endTime!: string;
   @Column('uuid') leaderStaffId!: string;
+  @Column('boolean') leaderInactive!: boolean;
   @Column('int') capacity!: number;
   @Column('date') firstDate!: string;
   @Column('date', { nullable: true }) lastDate!: string | null;

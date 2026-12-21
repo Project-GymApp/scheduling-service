@@ -7,9 +7,7 @@ import { ApiError } from '../common/errors/api-error';
 import type { Session } from '../common/interfaces/session.interface';
 import { TenantTransaction } from '../database/tenant-transaction.service';
 import { OutboxService } from '../messaging/outbox.service';
-import { Series } from '../series/entities/series.entity';
-import { cancelSessions } from '../sessions/cancellation';
-import { Session as ScheduledSession } from '../sessions/entities/session.entity';
+import { stopScheduling } from '../series/stop';
 import type { CreateActivityDto } from './dto/create-activity.dto';
 import type { ListActivitiesDto } from './dto/list-activities.dto';
 import type { UpdateActivityDto } from './dto/update-activity.dto';
@@ -129,23 +127,7 @@ export class ActivitiesService {
       await em.update(Activity, { id: activityId }, { status, version: () => 'version + 1', updatedAt: () => 'now()' });
       const actor = { type: 'STAFF', staffId: session.staffId } as const;
       if (status === 'ARCHIVED') {
-        await em
-          .createQueryBuilder()
-          .update(Series)
-          .set({
-            status: 'ENDED',
-            lastDate: () => "LEAST(COALESCE(last_date, (now() AT TIME ZONE timezone)::date), (now() AT TIME ZONE timezone)::date)",
-            version: () => 'version + 1',
-            updatedAt: () => 'now()',
-          })
-          .where("activity_id = :activityId AND status = 'ACTIVE'", { activityId })
-          .execute();
-        const future = await em
-          .createQueryBuilder(ScheduledSession, 's')
-          .select('s.id', 'id')
-          .where("s.activityId = :activityId AND s.status = 'SCHEDULED' AND s.startsAt > now()", { activityId })
-          .getRawMany<{ id: string }>();
-        cancelled = await cancelSessions(em, this.outbox, session.tenantId, future.map((f) => f.id), actor);
+        cancelled = await stopScheduling(em, this.outbox, session.tenantId, { activityId }, actor);
       }
       await this.outbox.announce(em, {
         tenantId: session.tenantId,

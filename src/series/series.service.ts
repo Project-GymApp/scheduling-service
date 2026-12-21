@@ -136,9 +136,14 @@ export class SeriesService {
         firstDate: dto.fromDate,
         timezone,
         generatedThrough: addDays(dto.fromDate, -1),
+        leaderInactive: next.leaderStaffId === old.leaderStaffId && old.leaderInactive,
         previousSeriesId: old.id,
       });
       const fresh = await em.findOneByOrFail(Series, { id });
+      const changedFields = [
+        ...(rule ? ['rule'] : []),
+        ...(['startTime', 'endTime', 'leaderStaffId', 'capacity', 'lastDate'] as const).filter((k) => fresh[k] !== old[k]),
+      ];
 
       const affected = await em
         .createQueryBuilder(Session, 's')
@@ -173,7 +178,7 @@ export class SeriesService {
         tenantId: auth.tenantId,
         eventType: 'scheduling.series.changed',
         actor,
-        payload: { seriesId: old.id, newSeriesId: id, fromDate: dto.fromDate, updated: kept.length, cancelled: cancelled.length, generated: generated.length },
+        payload: { seriesId: id, previousSeriesId: old.id, fromDate: dto.fromDate, changedFields },
       });
       return {
         series: view(await em.findOneByOrFail(Series, { id })),

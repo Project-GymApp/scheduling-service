@@ -32,6 +32,7 @@ export async function generate(em: EntityManager, s: Series, from: string, throu
         startsAt: toInstant(localDate, s.startTime, s.timezone),
         endsAt: toInstant(localDate, s.endTime, s.timezone),
         leaderStaffId: s.leaderStaffId,
+        leaderInactive: s.leaderInactive,
         capacity: s.capacity,
       })))
       .orIgnore()

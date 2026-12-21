@@ -40,5 +40,6 @@ export function migrations(appPassword: string): MigrationClass[] {
     sqlMigration('Bookings0000000000004', '004_bookings.sql'),
     sqlMigration('SettingsNotices0000000000005', '005_settings_notices.sql'),
     sqlMigration('Outbox0000000000006', '006_outbox.sql'),
+    sqlMigration('SeriesLeaderInactive0000000000007', '007_series_leader_inactive.sql'),
   ];
 }
