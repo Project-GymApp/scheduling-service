@@ -4,7 +4,6 @@ import { localDateOf } from '../../src/sessions/local-time';
 import { asOwner } from '../support/db';
 import { RunningService } from '../support/service';
 
-/** US1: activities, single sessions and series, the refusals, and the overlap warning (FR-001-FR-007, FR-006a). */
 describe('publishing the timetable', () => {
   let service: RunningService;
   const tenant = randomUUID();
@@ -71,7 +70,7 @@ describe('publishing the timetable', () => {
         activityName: 'Pilates', branchName: expect.any(String), leaderName: 'Laura Coach',
         localDate: addDays(today, 3), startTime: '07:00', endTime: '08:00', capacity: 12, booked: 0, free: 12, status: 'SCHEDULED', warnings: [],
       });
-      expect(res.body.startsAt).toBe(new Date(`${addDays(today, 3)}T12:00:00Z`).toISOString()); // Bogota is UTC-5
+      expect(res.body.startsAt).toBe(new Date(`${addDays(today, 3)}T12:00:00Z`).toISOString());
 
       const read = await service.call('GET', `/api/v1/sessions/${res.body.sessionId}`, manager);
       expect(read.status).toBe(200);

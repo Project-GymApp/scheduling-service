@@ -1,6 +1,5 @@
 import type { Notice } from './notice.interface';
 
-/** A session as a client's timetable shows it (contracts/client-api.md). */
 export interface TimetableItem {
   sessionId: string;
   activityId: string;
@@ -27,7 +26,6 @@ export interface Timetable {
   items: TimetableItem[];
 }
 
-/** One of the client's bookings, upcoming or past. */
 export interface MyBooking {
   bookingId: string;
   status: 'ACTIVE' | 'CANCELLED_BY_CLIENT' | 'CANCELLED_BY_GYM';

@@ -5,7 +5,6 @@ import type { ClientSession } from '../common/interfaces/client-session.interfac
 import { ClientViewsService } from './client-views.service';
 import { ClientTimetableDto } from './dto/client-timetable.dto';
 
-/** What the client may book: the horizon, at the branches the membership authorizes (FR-022). */
 @Controller('api/v1/me/timetable')
 @UseGuards(ClientSessionGuard)
 export class TimetableMeController {

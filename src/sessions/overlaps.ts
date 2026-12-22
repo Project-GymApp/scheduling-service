@@ -3,11 +3,6 @@ import { Activity } from '../activities/entities/activity.entity';
 import { Session } from './entities/session.entity';
 import type { Warning } from './interfaces/warning.interface';
 
-/**
- * After a write: the other scheduled sessions of the same leader overlapping
- * `[starts_at, ends_at)` of any affected one (R-1015). Nothing is refused;
- * the answer names them so a mistake can be fixed (FR-006a).
- */
 export async function leaderOverlaps(em: EntityManager, sessionIds: readonly string[]): Promise<Warning[]> {
   if (!sessionIds.length) return [];
   const rows = await em
@@ -35,7 +30,6 @@ export async function leaderOverlaps(em: EntityManager, sessionIds: readonly str
   }];
 }
 
-/** The subset of `sessionIds` that overlap another scheduled session of their leader. */
 export async function overlapping(em: EntityManager, sessionIds: readonly string[]): Promise<Set<string>> {
   if (!sessionIds.length) return new Set();
   const rows = await em

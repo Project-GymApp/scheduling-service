@@ -1,6 +1,5 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
-/** `bookings` (migration 004): one client's place in one session, kept after it ends. */
 @Entity('bookings')
 export class Booking {
   @PrimaryColumn('uuid') id!: string;

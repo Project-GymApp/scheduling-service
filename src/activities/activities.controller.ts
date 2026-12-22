@@ -9,7 +9,6 @@ import { ListActivitiesDto } from './dto/list-activities.dto';
 import { UpdateActivityDto } from './dto/update-activity.dto';
 import type { ActivityView } from './interfaces/activity-view.interface';
 
-/** Reading the list is open to whoever schedules, reads the timetable, or writes plans (a plan names included activities). */
 const READERS = ['activities.write', 'sessions.write', 'sessions.read', 'sessions.read.own', 'plans.write'];
 
 @Controller('api/v1/activities')

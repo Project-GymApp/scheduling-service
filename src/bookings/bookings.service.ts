@@ -18,17 +18,10 @@ import type { Booked, BookingView } from './interfaces/booking-view.interface';
 
 type Booker = Exclude<Actor, { type: 'SYSTEM' }>;
 
-/** Who may see the session: everyone, or only the sessions a `.own` staff member leads. */
 type SessionFilter = (em: EntityManager, sessionId: string) => Promise<Session | null>;
 
 const anySession: SessionFilter = (em, sessionId) => em.findOneBy(Session, { id: sessionId });
 
-/**
- * Booking a place (R-1005, R-1006). C33 and C2 are asked in parallel before
- * any transaction and fail closed; the client checks run in order; then one
- * transaction takes the place with a conditional update - the row lock
- * serialises the last place, and `CHECK (booked_count <= capacity)` backs it.
- */
 @Injectable()
 export class BookingsService {
   constructor(
@@ -104,12 +97,6 @@ export class BookingsService {
     }
   }
 
-  /**
-   * The client gives up the place before the start (FR-019): kept as
-   * `CANCELLED_BY_CLIENT`, the place freed, in one transaction. Already
-   * cancelled is an answer, not a change. `clientId` limits it to the caller's
-   * own; `visible`, for staff, to bookings on sessions they may see.
-   */
   async cancel(tenantId: string, bookingId: string, actor: Booker, only: { clientId?: string; visible?: SessionFilter } = {}): Promise<BookingView> {
     return this.transaction.run(tenantId, async (em) => {
       const b = await em.findOne(Booking, { where: { id: bookingId, ...(only.clientId ? { clientId: only.clientId } : {}) }, lock: { mode: 'pessimistic_write' } });
@@ -141,7 +128,6 @@ export class BookingsService {
   }
 }
 
-/** No place taken: the session's own reason, in FR-015's order. */
 async function whyNot(em: EntityManager, sessionId: string, horizon: number): Promise<ApiError> {
   const row = await em
     .createQueryBuilder(Session, 's')

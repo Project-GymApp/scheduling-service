@@ -3,7 +3,6 @@ import { asOwner } from '../support/db';
 import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
 
-/** US5-1 to US5-3, FR-008 to FR-011, R-1011: one session's edit, a series change from a date, the capacity guard. */
 describe('changing sessions and series', () => {
   let service: RunningService;
   let gym: Gym;
@@ -23,7 +22,6 @@ describe('changing sessions and series', () => {
       [seriesId],
     );
 
-  /** A daily series (every weekday) from tomorrow, 18:00-19:00, capacity 5. */
   async function daily() {
     const res = await service.call('POST', '/api/v1/series', gym.manager, {
       activityId: await gym.activity(),
@@ -100,7 +98,6 @@ describe('changing sessions and series', () => {
       return service.call(body ? 'PATCH' : 'POST', `/api/v1/sessions/${id}${path}`, gym.manager, body, { 'If-Match': v! });
     };
     expect((await write(edited.id, '', { capacity: 4 })).status).toBe(200);
-    // Moved onto a date that has its own session of the series: both stand.
     expect((await write(moved.id, '', { localDate: before[8].local_date, startTime: '09:00', endTime: '10:00' })).status).toBe(200);
     expect((await write(cancelled.id, '/cancel')).status).toBe(200);
 

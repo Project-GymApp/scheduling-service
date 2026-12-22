@@ -1,6 +1,5 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
-/** `cancellation_notices` (migration 005): the intent to email one booked client. No address here. */
 @Entity('cancellation_notices')
 export class CancellationNotice {
   @PrimaryColumn('uuid') id!: string;

@@ -1,7 +1,6 @@
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
 
-/** A repeat rule; which fields a kind needs is checked by `ruleOf`, which names the missing one. */
 export class RuleDto {
   @IsIn(['WEEKLY', 'MONTHLY_DAY', 'MONTHLY_WEEKDAY']) kind!: 'WEEKLY' | 'MONTHLY_DAY' | 'MONTHLY_WEEKDAY';
   @Type(() => Number) @IsInt() @Min(1) @Max(52) interval!: number;

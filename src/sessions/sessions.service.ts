@@ -24,10 +24,8 @@ import { leaderOverlaps, overlapping } from './overlaps';
 import { visibilityOf, visibleOnly } from './visibility';
 import { WriteChecksService } from './write-checks.service';
 
-/** The staff timetable can ask for at most this many days at once. */
 const MAX_RANGE_DAYS = 62;
 
-/** Single sessions and the staff timetable (FR-004, FR-024, FR-025). */
 @Injectable()
 export class SessionsService {
   constructor(
@@ -37,10 +35,8 @@ export class SessionsService {
     private readonly transaction: TenantTransaction,
   ) {}
 
-  /** `leaderInactive=true` is the list of sessions ahead needing a new leader (Q7): for those who can assign one, with no date limit unless asked. */
   async list(auth: StaffSession, q: ListSessionsDto): Promise<{ items: SessionView[]; nextCursor: string | null }> {
     if (q.leaderInactive && !auth.perms.includes('sessions.write')) throw ApiError.forbidden();
-    // A day back in UTC, so a session still ahead tonight in the gym's own zone is not missed; startsAt decides.
     const from = q.from ?? addDays(new Date().toISOString().slice(0, 10), q.leaderInactive ? -1 : 0);
     const to = q.to ?? addDays(from, MAX_RANGE_DAYS);
     if (to < from || addDays(from, MAX_RANGE_DAYS) < to) throw ApiError.badRequest(['to']);
@@ -78,7 +74,6 @@ export class SessionsService {
     return view(found.row, found.names, found.overlaps, labels);
   }
 
-  /** Who is coming, and who gave up the place, under the same visibility as the session (US4-3). */
   async attendees(auth: StaffSession, sessionId: string): Promise<Attendees> {
     const rows = await this.transaction.run(auth.tenantId, async (em) => {
       await findVisible(em, auth, sessionId);
@@ -133,10 +128,6 @@ export class SessionsService {
     return { session: view(written.row, written.names, written.overlaps, labels), warnings: written.warnings };
   }
 
-  /**
-   * One session's leader, time or capacity (FR-008): it leaves its series'
-   * edits for good (`detached`). Not once started; never below its bookings.
-   */
   async change(auth: StaffSession, sessionId: string, version: number, dto: ChangeSessionDto): Promise<{ session: SessionView; warnings: Warning[] }> {
     const before = await this.transaction.run(auth.tenantId, (em) => findVisible(em, auth, sessionId));
     const { timezone } = await this.checks.check(auth, { branchId: before.branchId, leaderStaffId: dto.leaderStaffId });
@@ -179,7 +170,6 @@ export class SessionsService {
     return { session: view(written.row, written.names, written.overlaps, labels), warnings: written.warnings };
   }
 
-  /** Cancels the session and its places (FR-012, FR-013); kept, with who and when. Idempotent. */
   async cancel(auth: StaffSession, sessionId: string, version: number): Promise<SessionView> {
     const done = await this.transaction.run(auth.tenantId, async (em) => {
       const row = await findVisible(em, auth, sessionId, true);
@@ -194,7 +184,6 @@ export class SessionsService {
     return view(done.row, done.names, done.overlaps, labels);
   }
 
-  /** Activity names and leader overlaps for a page of rows, in the same transaction. */
   private async decorations(em: EntityManager, rows: Session[]): Promise<{ names: Map<string, string>; overlaps: Set<string> }> {
     if (!rows.length) return { names: new Map(), overlaps: new Set() };
     const activities = await em.find(Activity, { where: { id: In([...new Set(rows.map((r) => r.activityId))]) } });
@@ -202,7 +191,6 @@ export class SessionsService {
   }
 }
 
-/** The activity exists in this gym and is active; an archived one is `422 activity-archived`. */
 export async function activeActivity(em: EntityManager, activityId: string): Promise<Activity> {
   const activity = await em.findOneBy(Activity, { id: activityId });
   if (!activity) throw ApiError.notFound();
@@ -210,7 +198,6 @@ export async function activeActivity(em: EntityManager, activityId: string): Pro
   return activity;
 }
 
-/** A session the caller may see, else 404 - never 403 (FR-199a). */
 export async function findVisible(em: EntityManager, auth: StaffSession, sessionId: string, lock = false): Promise<Session> {
   const query = visibleOnly(em.createQueryBuilder(Session, 's'), 's', visibilityOf(auth)).andWhere('s.id = :sessionId', { sessionId });
   if (lock) query.setLock('pessimistic_write');

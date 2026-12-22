@@ -5,7 +5,6 @@ import { DatabaseModule } from '../database/database.module';
 import { ObservabilityModule } from '../observability/observability.module';
 import { SeriesScheduler } from './series.scheduler';
 
-/** The scheduler, once per process in the core: never in a listener. */
 @Module({ imports: [DatabaseModule, ObservabilityModule], providers: [SeriesScheduler], exports: [SeriesScheduler] })
 export class SeriesSchedulerModule implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(

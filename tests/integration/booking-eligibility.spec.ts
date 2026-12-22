@@ -3,7 +3,6 @@ import { asOwner } from '../support/db';
 import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
 
-/** FR-015 in order, each refusal recording nothing; C33 or C2 failing closed; the renewal notice (FR-016, FR-016a). */
 describe('booking: eligibility and the session', () => {
   let service: RunningService;
   let gym: Gym;

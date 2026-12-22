@@ -5,7 +5,6 @@ import { RunningService } from '../support/service';
 import { settle, waitFor } from '../support/wait';
 import { SeriesScheduler } from '../../src/series/series.scheduler';
 
-/** FR-030, R-1013, quickstart section 7: what a client, a leader or a branch leaving does to the timetable. */
 describe('deactivations', () => {
   let service: RunningService;
   beforeAll(async () => (service = await RunningService.start()));
@@ -59,7 +58,6 @@ describe('deactivations', () => {
     expect(await session(single)).toMatchObject({ status: 'SCHEDULED', booked_count: 1 });
     expect((await booking(client, single)).status).toBe('ACTIVE');
 
-    // The scheduler writes the series' next sessions already marked.
     await asOwner("UPDATE series SET generated_through = generated_through - 14 WHERE id = $1", [seriesId]);
     await asOwner("UPDATE sessions SET series_id = NULL WHERE series_id = $1 AND local_date > (SELECT generated_through FROM series WHERE id = $1)", [seriesId]);
     await service.core.get(SeriesScheduler, { strict: false }).tick();
@@ -88,7 +86,6 @@ describe('deactivations', () => {
     const [closing, open] = [await gym.session({ branchId: sur }), await gym.session()];
     const client = gym.member({ branchIds: [sur, gym.branchId] });
     for (const s of [closing, open]) expect((await gym.book(client, s)).status).toBe(201);
-    // One running, one that has not begun: it can only end on its first date.
     const later = new Date(Date.parse(`${gym.today}T00:00:00Z`) + 10 * 86_400_000).toISOString().slice(0, 10);
     const [running, future] = [await series(gym, { branchId: sur }), await series(gym, { branchId: sur, firstDate: later })];
 

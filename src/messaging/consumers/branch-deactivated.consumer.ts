@@ -8,11 +8,6 @@ import type { OutboxService } from '../outbox.service';
 import { BRANCH_DEACTIVATED_QUEUE } from '../topology';
 import { Consumer } from './consumer';
 
-/**
- * `organization.branch.deactivated` (FR-013, FR-030): its series end today and
- * its sessions ahead are cancelled, each booked client emailed. A redelivery
- * finds nothing open.
- */
 export function branchDeactivatedConsumer(broker: Broker, db: TenantTransaction, outbox: OutboxService, options?: ConsumerOptions) {
   return new Consumer(
     broker,

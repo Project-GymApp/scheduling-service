@@ -4,7 +4,6 @@ import { EventListener } from '../support/listener';
 import { RunningService } from '../support/service';
 import { settle, waitFor } from '../support/wait';
 
-/** US5-4, US5-5, FR-012, FR-013, R-1012: a cancelled session, its places, and the emails before the start only. */
 describe('cancelling a session', () => {
   let service: RunningService;
   let gym: Gym;

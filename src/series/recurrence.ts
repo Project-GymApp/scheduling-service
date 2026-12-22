@@ -1,15 +1,5 @@
 import type { Recurrence } from './interfaces/recurrence.interface';
 
-/**
- * The dates a series falls on, between `from` and `to` inclusive (R-1003).
- * Calendar dates only - no clock, no timezone.
- *
- * - WEEKLY: the weekdays, in every `interval`-th week counted from the ISO week (Monday start) of the first date.
- * - MONTHLY_DAY: that day of every `interval`-th month from the first date's month; a month without it has none.
- * - MONTHLY_WEEKDAY: the 1st-4th or last (-1) given weekday of every `interval`-th month.
- *
- * Never before the first date nor after the last.
- */
 export function occurrences(r: Recurrence, from: string, to: string): string[] {
   const lo = Math.max(day(from), day(r.firstDate));
   const hi = Math.min(day(to), r.lastDate ? day(r.lastDate) : Infinity);
@@ -48,18 +38,15 @@ export function occurrences(r: Recurrence, from: string, to: string): string[] {
   return out.map(date);
 }
 
-/** `YYYY-MM-DD` to days since the epoch. */
 export function day(isoDate: string): number {
   const [y, m, d] = isoDate.split('-').map(Number);
   return Date.UTC(y, m - 1, d) / 86_400_000;
 }
 
-/** Days since the epoch to `YYYY-MM-DD`. */
 export function date(days: number): string {
   return new Date(days * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** `days` after `isoDate` (negative for before). */
 export function addDays(isoDate: string, days: number): string {
   return date(day(isoDate) + days);
 }

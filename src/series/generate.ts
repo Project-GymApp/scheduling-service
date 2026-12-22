@@ -6,12 +6,6 @@ import { Series } from './entities/series.entity';
 import { occurrences } from './recurrence';
 import { ruleFrom } from './rules';
 
-/**
- * Writes the series' sessions on its dates from `from` through `through`
- * (inclusive), in its own timezone, and moves `generated_through` forward.
- * Idempotent: a date that already has this series' session is skipped by
- * `UNIQUE (series_id, series_date)`, edited, moved or cancelled as it may be. Returns the ids written (R-1002).
- */
 export async function generate(em: EntityManager, s: Series, from: string, through: string): Promise<string[]> {
   const dates = occurrences({ rule: ruleFrom(s), firstDate: s.firstDate, lastDate: s.lastDate }, from, through);
   let ids: string[] = [];

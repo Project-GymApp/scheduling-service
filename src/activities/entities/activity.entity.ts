@@ -1,6 +1,5 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
-/** `activities` (migration 002): what a gym offers. Archived, never deleted. */
 @Entity('activities')
 export class Activity {
   @PrimaryColumn('uuid') id!: string;

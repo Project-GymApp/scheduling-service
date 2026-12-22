@@ -11,11 +11,6 @@ import type { OutboxService } from '../outbox.service';
 import { CLIENT_DEACTIVATED_QUEUE } from '../topology';
 import { Consumer } from './consumer';
 
-/**
- * `people.client.deactivated` (FR-030): the client's places in sessions not yet
- * started are cancelled by the gym and freed. No email: the gym ended the
- * relationship, not the class. A redelivery finds no active booking.
- */
 async function onClientDeactivated(outbox: OutboxService, em: EntityManager, event: Consumed<ClientDeactivatedPayloadDto>): Promise<void> {
   const ended = await em
     .createQueryBuilder()
@@ -26,7 +21,6 @@ async function onClientDeactivated(outbox: OutboxService, em: EntityManager, eve
     .execute();
   const bookings = ended.raw as Array<{ id: string; session_id: string; client_id: string }>;
   if (!bookings.length) return;
-  // One active booking per client and session, so one place each.
   await em
     .createQueryBuilder()
     .update(Session)

@@ -1,9 +1,5 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
-/**
- * `sessions` (migration 003): one occurrence. The wall-clock fields are the
- * truth; `startsAt`/`endsAt` are derived from them at write (research R-1004).
- */
 @Entity('sessions')
 export class Session {
   @PrimaryColumn('uuid') id!: string;
@@ -11,7 +7,6 @@ export class Session {
   @Column('uuid') activityId!: string;
   @Column('uuid') branchId!: string;
   @Column('uuid', { nullable: true }) seriesId!: string | null;
-  /** The date its series wrote it for; unlike `localDate`, it stays when the session is moved. */
   @Column('date', { nullable: true }) seriesDate!: string | null;
   @Column('date') localDate!: string;
   @Column('time') startTime!: string;

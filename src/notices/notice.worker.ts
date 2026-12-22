@@ -17,7 +17,6 @@ const MAX_ATTEMPTS = 10;
 const LEASE_MS = 120_000;
 const DAY_MS = 86_400_000;
 
-/** What one email needs from this database: ids and labels, never an address. */
 interface Due {
   id: string;
   tenantId: string;
@@ -30,13 +29,6 @@ interface Due {
   attempts: number;
 }
 
-/**
- * Sends the cancellation emails (R-1012). Each due notice is claimed in its
- * gym's transaction (a lease on `next_attempt_at`, `SKIP LOCKED`); People (C35)
- * and Organization (C18, C23) are asked outside any transaction; the request
- * goes to Notification and the row is marked `SENT` once the broker confirms.
- * The address lives only in memory between C35 and the publish.
- */
 @Injectable()
 export class NoticeWorker {
   private timer?: NodeJS.Timeout;
@@ -60,7 +52,6 @@ export class NoticeWorker {
     clearInterval(this.timer);
   }
 
-  /** One pass. Never throws. */
   async drain(): Promise<void> {
     if (this.running) return;
     this.running = true;
@@ -129,7 +120,6 @@ export class NoticeWorker {
     return this.finish(due, 'SENT');
   }
 
-  /** Takes the notice for a while, so another pass skips it; `null` when it is not due or taken. */
   private claim(tenantId: string, noticeId: string): Promise<Due | null> {
     return this.transaction.run(tenantId, async (em) => {
       const n = await em
@@ -162,7 +152,6 @@ export class NoticeWorker {
     this.metrics.notice(status);
   }
 
-  /** Backoff: 1, 2, 4 ... minutes; abandoned after ten attempts. */
   private async retry(due: Due): Promise<void> {
     if (due.attempts + 1 >= MAX_ATTEMPTS) return this.finish(due, 'ABANDONED');
     const delayMs = 60_000 * 2 ** due.attempts;

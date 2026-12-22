@@ -7,7 +7,6 @@ import { SettingsDto } from './dto/settings.dto';
 import type { SettingsView } from './interfaces/settings-view.interface';
 import { SettingsService } from './settings.service';
 
-/** The gym's scheduling settings: any scheduling permission reads, `sessions.write` changes. */
 @Controller('api/v1/scheduling/settings')
 export class SettingsController {
   constructor(private readonly settings: SettingsService) {}

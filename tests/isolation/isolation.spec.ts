@@ -4,12 +4,6 @@ import { join } from 'node:path';
 import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
 
-/**
- * SC-005, FR-027, FR-028: gym B's records answer gym A exactly as ids that
- * never existed; a `.own` holder meets other leaders' sessions the same way;
- * a client token opens no staff route and a staff token no `/me` route.
- * Every documented route is listed here, so a new one cannot skip the suite.
- */
 describe('isolation', () => {
   let service: RunningService;
   let a: Gym;
@@ -83,7 +77,7 @@ describe('isolation', () => {
     let path = '';
     for (const line of yaml.split('\n')) {
       const p = /^ {2}(\/\S+):/.exec(line);
-      if (p) path = p[1].startsWith('/api/') ? p[1] : ''; // C34 (/internal) has its own contract test
+      if (p) path = p[1].startsWith('/api/') ? p[1] : '';
       const m = /^ {4}(get|post|put|patch|delete):/.exec(line);
       if (m && path) documented.push(`${m[1].toUpperCase()} ${path}`);
     }

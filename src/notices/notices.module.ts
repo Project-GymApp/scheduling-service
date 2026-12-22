@@ -7,7 +7,6 @@ import { MessagingModule } from '../messaging/messaging.module';
 import { ObservabilityModule } from '../observability/observability.module';
 import { NoticeWorker } from './notice.worker';
 
-/** The cancellation-email worker, once per process in the core. */
 @Module({ imports: [DatabaseModule, ObservabilityModule, ClientsModule, MessagingModule], providers: [NoticeWorker], exports: [NoticeWorker] })
 export class NoticesModule implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(

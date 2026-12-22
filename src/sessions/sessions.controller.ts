@@ -8,7 +8,6 @@ import { ListSessionsDto } from './dto/list-sessions.dto';
 import { ScheduleSessionDto } from './dto/schedule-session.dto';
 import { SessionsService } from './sessions.service';
 
-/** Reading needs `sessions.read` or `sessions.read.own` (the latter sees only the sessions it leads); writing `sessions.write`. */
 @Controller('api/v1/sessions')
 export class SessionsController {
   constructor(private readonly sessions: SessionsService) {}

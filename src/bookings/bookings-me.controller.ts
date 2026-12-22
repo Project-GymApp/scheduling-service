@@ -9,7 +9,6 @@ import { MyBookingsDto } from './dto/my-bookings.dto';
 
 type ClientRequest = Request & { client: ClientSession };
 
-/** The client's own bookings; the client is the session's, never a path or body value (FR-014). */
 @Controller('api/v1/me/bookings')
 @UseGuards(ClientSessionGuard)
 export class BookingsMeController {

@@ -14,11 +14,6 @@ import { Booking } from './entities/booking.entity';
 import { noticeFor } from './eligibility';
 import type { MyBooking, Timetable } from './interfaces/client-views.interface';
 
-/**
- * What the portal reads (FR-022, FR-023). One C33 call per page; when it does
- * not answer the list is still served, with `canBook: null` (R-1009) - booking
- * itself still fails closed.
- */
 @Injectable()
 export class ClientViewsService {
   constructor(

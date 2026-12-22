@@ -2,13 +2,6 @@ import { randomUUID } from 'node:crypto';
 import type { Client } from 'pg';
 import { appUrl, rawClient } from '../support/db';
 
-/**
- * The schema holds the rules by itself, whatever the code does (T012):
- * forced RLS hides another gym's rows on every table, `virtue.platform` reads
- * `series` and `cancellation_notices` across gyms and writes nothing, the
- * application role has no DELETE, and a session cannot hold more bookings
- * than places.
- */
 const TABLES = ['activities', 'series', 'sessions', 'bookings', 'scheduling_settings', 'cancellation_notices'];
 
 describe('schema (T012)', () => {

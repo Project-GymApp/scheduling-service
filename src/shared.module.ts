@@ -9,7 +9,6 @@ import { OutboxService } from './messaging/outbox.service';
 import { Metrics } from './observability/metrics';
 import { Keys } from './security/keys.service';
 
-/** What feature modules may inject from the core. */
 const SHARED = [ConfigService, Metrics, Keys, PeopleClient, OrganizationClient, BillingClient, Broker, OutboxService, TenantTransaction];
 
 @Module({})

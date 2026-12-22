@@ -5,10 +5,6 @@ import { RequestMethod, type Type } from '@nestjs/common';
 
 import { API_MODULES } from '../../src/app';
 
-/**
- * openapi/scheduling.yaml is the published contract: every route served on 8090 is
- * documented there and nothing documented is missing from the service.
- */
 const doc = readFileSync(join(__dirname, '..', '..', 'openapi', 'scheduling.yaml'), 'utf8');
 
 function documented(): string[] {

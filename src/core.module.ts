@@ -9,12 +9,6 @@ import { NoticesModule } from './notices/notices.module';
 import { Keys } from './security/keys.service';
 import { SeriesSchedulerModule } from './series/series-scheduler.module';
 
-/**
- * Everything the two listeners share, built once: the
- * configuration, the data source, Auth's key set, the peer clients, the broker,
- * the relay and the metrics registry. Configuration is
- * validated from `env` alone and never written back into process.env.
- */
 @Module({})
 export class CoreModule {
   static forRoot(env: NodeJS.ProcessEnv = process.env): DynamicModule {

@@ -5,7 +5,6 @@ import { localDateOf } from '../../src/sessions/local-time';
 import { asOwner } from '../support/db';
 import { RunningService } from '../support/service';
 
-/** R-1002: one pass extends every gym's active series to the window; a repeat writes nothing; an ended series stays. */
 describe('series scheduler', () => {
   let service: RunningService;
   let scheduler: SeriesScheduler;
@@ -17,7 +16,6 @@ describe('series scheduler', () => {
 
   afterAll(() => service.stop());
 
-  /** A daily series in a new gym, then cut back as if the scheduler had not run for a while. */
   const cutBackSeries = async (timezone: string) => {
     const tenant = randomUUID();
     service.peers.gym(tenant, { timezone });

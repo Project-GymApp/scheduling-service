@@ -3,19 +3,6 @@ import type { AddressInfo } from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { decodeJwt } from 'jose';
 
-/**
- * Stand-ins for the services Scheduling calls, on one local port under three
- * prefixes - `/people`, `/organization`, `/billing` - each answering like the
- * real one (R-1020): People and Billing only with a service token for their
- * audience and scope and the gym in `X-Virtue-Tenant-Id`; Organization's
- * branch (C5) and configuration (C6) only with a forwarded staff session,
- * taking the gym from it; its identity (C18) and branch list (C23) with a
- * service token. Another gym's record is a 404.
- *
- * A test sets the world (`client()`, `staffMember()`, `branch()`, `membership()`)
- * and failures - `down` (no answer), `failing` (5xx), `malformed` (an answer
- * that cannot be read), `delayMs` / `slow` - and reads what was asked (`seen`).
- */
 export type Peer = 'people' | 'organization' | 'billing';
 
 export interface Membership {
@@ -48,7 +35,6 @@ export class FakePeers {
   readonly branches = new Map<string, { tenantId: string; status: 'ACTIVE' | 'INACTIVE'; name: string }>();
   readonly timezones = new Map<string, string>();
   readonly gyms = new Map<string, string>();
-  /** Keyed by client id; absent means no active membership. */
   readonly memberships = new Map<string, Membership>();
 
   static async start(): Promise<FakePeers> {
@@ -82,13 +68,11 @@ export class FakePeers {
     return id;
   }
 
-  /** The gym's timezone (C6) and name (C18). */
   gym(tenantId: string, opts: { timezone?: string; name?: string } = {}): void {
     this.timezones.set(tenantId, opts.timezone ?? 'America/Bogota');
     this.gyms.set(tenantId, opts.name ?? 'Gimnasio Central');
   }
 
-  /** An active membership for `clientId`; ends in 30 days unless told. */
   membership(clientId: string, m: Partial<Membership> & { authorizedBranchIds: string[] }): void {
     this.memberships.set(clientId, {
       membershipId: m.membershipId ?? randomUUID(),
@@ -186,7 +170,6 @@ export class FakePeers {
         const items = [...this.branches.entries()].filter(([, b]) => b.tenantId === tenant).map(([branchId, b]) => ({ branchId, name: b.name, status: b.status }));
         return json(200, { items, nextCursor: null });
       }
-      // C5 and C6 take the gym from the forwarded staff session.
       const sessionTenant = claims && claims.token_use === undefined ? claims.tenant : undefined;
       if (typeof sessionTenant !== 'string') return json(401);
       if (path === '/internal/v1/configuration') {

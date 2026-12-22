@@ -1,6 +1,5 @@
 import { localDateOf, toInstant } from '../../src/sessions/local-time';
 
-/** R-1004, SC-007: wall time is the truth, on every date, across clock changes. */
 describe('local time', () => {
   const at = (iso: string) => new Date(iso).toISOString();
 
@@ -11,7 +10,6 @@ describe('local time', () => {
   });
 
   it('Santiago: 18:00 stays 18:00 local on both sides of each change', () => {
-    // Winter (UTC-4) and summer (UTC-3).
     expect(toInstant('2027-07-01', '18:00', 'America/Santiago').toISOString()).toBe(at('2027-07-01T22:00:00Z'));
     expect(toInstant('2027-01-15', '18:00', 'America/Santiago').toISOString()).toBe(at('2027-01-15T21:00:00Z'));
     for (const date of ['2027-04-02', '2027-04-03', '2027-04-04', '2027-04-05', '2027-09-03', '2027-09-04', '2027-09-05', '2027-09-06']) {
@@ -23,13 +21,11 @@ describe('local time', () => {
   });
 
   it('a time in the spring-forward gap moves to the first valid minute after it', () => {
-    // Santiago 2027-09-05: 00:00 becomes 01:00 (UTC-4 to UTC-3).
     const instant = toInstant('2027-09-05', '00:30', 'America/Santiago');
     expect(instant.toISOString()).toBe(at('2027-09-05T04:00:00Z'));
   });
 
   it('a time that happens twice at fall-back takes the first occurrence', () => {
-    // Santiago 2027-04-04: 00:00 goes back to 23:00 on the 3rd (UTC-3 to UTC-4); 23:30 on the 3rd happens twice.
     expect(toInstant('2027-04-03', '23:30', 'America/Santiago').toISOString()).toBe(at('2027-04-04T02:30:00Z'));
   });
 

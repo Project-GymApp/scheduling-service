@@ -9,18 +9,10 @@ import { Series } from './entities/series.entity';
 import { generate } from './generate';
 import { addDays } from './recurrence';
 
-/** Series still short of the window: today in their own timezone plus the window days. */
 const SHORT = `s.status = 'ACTIVE'
   AND s.generated_through < (now() AT TIME ZONE s.timezone)::date + CAST(:days AS int)
   AND (s.last_date IS NULL OR s.generated_through < s.last_date)`;
 
-/**
- * Keeps every active series' sessions written `SESSION_WINDOW_DAYS` ahead
- * (R-1002). Finds them across gyms through `platform()` (SELECT on `series`
- * only, R-1018), then extends each in its own gym's transaction with the row
- * locked. `UNIQUE (series_id, local_date)` makes a repeat - or a second
- * instance - write nothing.
- */
 @Injectable()
 export class SeriesScheduler {
   private timer?: NodeJS.Timeout;

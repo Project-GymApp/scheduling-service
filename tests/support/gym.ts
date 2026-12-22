@@ -3,7 +3,6 @@ import { addDays } from '../../src/series/recurrence';
 import { localDateOf } from '../../src/sessions/local-time';
 import type { RunningService } from './service';
 
-/** A gym in Bogota with a branch, a leader and a manager token; sessions and clients on demand. */
 export class Gym {
   private constructor(
     readonly service: RunningService,
@@ -29,7 +28,6 @@ export class Gym {
     return res.body.activityId as string;
   }
 
-  /** A session `inDays` from today at 10:00 local; returns its id. */
   async session(o: { activityId?: string; inDays?: number; capacity?: number; branchId?: string; startTime?: string; endTime?: string } = {}): Promise<string> {
     const res = await this.service.call('POST', '/api/v1/sessions', this.manager, {
       activityId: o.activityId ?? (await this.activity()),
@@ -44,7 +42,6 @@ export class Gym {
     return res.body.sessionId as string;
   }
 
-  /** An active client with an active membership at this gym's branch. */
   member(o: { includedActivityIds?: string[]; endDate?: string; branchIds?: string[]; status?: 'ACTIVE' | 'INACTIVE' } = {}): string {
     const clientId = this.service.peers.client(this.tenantId, { status: o.status });
     this.service.peers.membership(clientId, { authorizedBranchIds: o.branchIds ?? [this.branchId], includedActivityIds: o.includedActivityIds, endDate: o.endDate });

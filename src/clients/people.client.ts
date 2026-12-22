@@ -12,10 +12,8 @@ import type { Names } from './interfaces/names.interface';
 import { PeerCaller } from './peer-caller.service';
 import { ServiceTokenClient } from './service-token.client';
 
-/** C3 accepts at most 500 ids per request. */
 const SUMMARIES_LIMIT = 500;
 
-/** People's C2, C3, C4 and C35, with this service's own token and the gym in the header. */
 @Injectable()
 export class PeopleClient {
   constructor(
@@ -24,7 +22,6 @@ export class PeopleClient {
     private readonly config: ConfigService<AppConfig, true>,
   ) {}
 
-  /** C2: the client's status, or null when People does not know them in this gym. 503 when People cannot answer. */
   async clientStatus(tenantId: string, clientId: string): Promise<string | null> {
     const a = await this.caller.get('people', `${this.base()}/internal/v1/clients/${encodeURIComponent(clientId)}/summary`, await this.headers(tenantId));
     if (a.status === 404) return null;
@@ -33,7 +30,6 @@ export class PeopleClient {
     return summary.status;
   }
 
-  /** C4: the staff member exists in this gym and is active, else `422 leader-not-active`. */
   async activeLeader(tenantId: string, staffId: string): Promise<void> {
     const a = await this.caller.get('people', `${this.base()}/internal/v1/staff/${encodeURIComponent(staffId)}/active`, await this.headers(tenantId));
     if (a.status === 200 && readAs(StaffActiveDto, a.body)?.active === true) return;
@@ -43,17 +39,12 @@ export class PeopleClient {
     throw ApiError.dependencyUnavailable();
   }
 
-  /**
-   * C3: display names by id, for lists. Empty maps when People cannot answer -
-   * a list still renders, with null names (R-1008). Never throws.
-   */
   async names(tenantId: string, ids: { clientIds?: string[]; staffIds?: string[] }): Promise<Names> {
     const clients = new Map<string, string>();
     const staff = new Map<string, string>();
     const clientIds = [...new Set(ids.clientIds ?? [])];
     const staffIds = [...new Set(ids.staffIds ?? [])];
     try {
-      // ponytail: one request per 500 ids, sequential; a list page never asks for more than one.
       for (let i = 0; i < clientIds.length + staffIds.length; i += SUMMARIES_LIMIT) {
         const all = [...clientIds.map((id) => ['c', id] as const), ...staffIds.map((id) => ['s', id] as const)].slice(i, i + SUMMARIES_LIMIT);
         const a = await this.caller.post('people', `${this.base()}/internal/v1/people/summaries`, await this.headers(tenantId), {
@@ -65,15 +56,10 @@ export class PeopleClient {
         for (const s of page?.staff ?? []) if (s.staffId && s.displayName) staff.set(s.staffId, s.displayName);
       }
     } catch {
-      // Names are decoration: the list answers without them.
     }
     return { clients, staff };
   }
 
-  /**
-   * C35: where to email a client and how to greet them. `null` when People does
-   * not know the client; `email` null when they have none. 503 when People cannot answer.
-   */
   async clientAddress(tenantId: string, clientId: string): Promise<ClientAddress | null> {
     const a = await this.caller.get('people', `${this.base()}/internal/v1/clients/${encodeURIComponent(clientId)}/email`, await this.headers(tenantId));
     if (a.status === 404) return null;

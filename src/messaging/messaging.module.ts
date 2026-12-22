@@ -11,11 +11,6 @@ import { staffDeactivatedConsumer } from './consumers/staff-deactivated.consumer
 import { OutboxService } from './outbox.service';
 import { RelayService } from './relay.service';
 
-/**
- * The broker connection, the outbox writer and its relay, and People's and
- * Organization's notices this service acts on (R-1013), once per process;
- * stopped before the data source closes. Every reconnect re-attaches the consumers.
- */
 export const CONSUMERS = Symbol('CONSUMERS');
 
 @Module({

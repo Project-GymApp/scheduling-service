@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
 
-/** C34 (contracts/internal-contracts.md): Catalog reads an activity of the gym named in the header. */
 describe('C34 get activity', () => {
   let service: RunningService;
   let gym: Gym;

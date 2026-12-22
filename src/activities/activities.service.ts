@@ -17,7 +17,6 @@ import type { ActivityView } from './interfaces/activity-view.interface';
 const nameTaken = () => ApiError.conflict('name-taken', 'This gym already has an activity with that name');
 const nameKey = (name: string) => name.trim().toLowerCase();
 
-/** What a gym offers (FR-001, FR-002). Archived, never deleted. */
 @Injectable()
 export class ActivitiesService {
   constructor(
@@ -41,7 +40,6 @@ export class ActivitiesService {
     });
   }
 
-  /** C34's answer: what a plan needs to know of an activity. */
   async summary(tenantId: string, activityId: string): Promise<{ activityId: string; name: string; kind: Activity['kind']; status: Activity['status'] }> {
     const a = await this.transaction.run(tenantId, (em) => find(em, activityId));
     return { activityId: a.id, name: a.name, kind: a.kind, status: a.status };
@@ -112,12 +110,6 @@ export class ActivitiesService {
     }
   }
 
-  /**
-   * Archive: no new scheduling; its active series end today in their own
-   * timezone and every future session is cancelled as FR-013 (FR-002).
-   * Reactivate brings back only the activity. Already in that state is an
-   * answer, not a change.
-   */
   async setStatus(session: Session, activityId: string, version: number, status: 'ACTIVE' | 'ARCHIVED'): Promise<ActivityView & { cancelledSessions: number }> {
     return this.transaction.run(session.tenantId, async (em) => {
       const row = await find(em, activityId, true);

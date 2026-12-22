@@ -1,21 +1,18 @@
 import { occurrences } from '../../src/series/recurrence';
 import type { Rule } from '../../src/series/interfaces/recurrence.interface';
 
-/** R-1003, US1-1 to US1-3: table tests on calendar dates. */
 const run = (rule: Rule, firstDate: string, from: string, to: string, lastDate: string | null = null) =>
   occurrences({ rule, firstDate, lastDate }, from, to);
 
 describe('recurrence', () => {
   describe('weekly', () => {
     it('Monday, Wednesday, Friday every week', () => {
-      // 2027-01-04 is a Monday.
       expect(run({ kind: 'WEEKLY', interval: 1, weekdays: [1, 3, 5] }, '2027-01-04', '2027-01-04', '2027-01-17')).toEqual([
         '2027-01-04', '2027-01-06', '2027-01-08', '2027-01-11', '2027-01-13', '2027-01-15',
       ]);
     });
 
     it('every second week counts from the ISO week of the first date, not the first date', () => {
-      // First date a Thursday: its week (from Monday 2027-01-04) is week 0; Tuesdays of weeks 0, 2, 4.
       expect(run({ kind: 'WEEKLY', interval: 2, weekdays: [2, 4] }, '2027-01-07', '2027-01-01', '2027-02-07')).toEqual([
         '2027-01-07', '2027-01-19', '2027-01-21', '2027-02-02', '2027-02-04',
       ]);
@@ -68,7 +65,6 @@ describe('recurrence', () => {
     });
 
     it('the last Friday in a 4- and a 5-Friday month', () => {
-      // January 2027 has five Fridays (29th), February four (26th).
       expect(run({ kind: 'MONTHLY_WEEKDAY', interval: 1, ordinal: -1, weekday: 5 }, '2027-01-01', '2027-01-01', '2027-02-28')).toEqual(['2027-01-29', '2027-02-26']);
     });
 

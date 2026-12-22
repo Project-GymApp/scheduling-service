@@ -6,12 +6,6 @@ import { Broker } from './broker.service';
 import { SCHEDULING_EXCHANGE } from './topology';
 import { Outbox } from './entities/outbox.entity';
 
-/**
- * Drains the outbox in occurrence order, marking a row published only after the
- * broker confirms it. At-least-once: a crash between confirm
- * and commit republishes, which every consumer deduplicates on eventId. A
- * failure stops the pass so order is kept.
- */
 const BATCH = 100;
 
 @Injectable()
@@ -35,7 +29,6 @@ export class RelayService {
     clearInterval(this.timer);
   }
 
-  /** One pass. Never throws: a database or broker outage waits for the next. */
   async drain(): Promise<void> {
     if (this.running) return;
     this.running = true;

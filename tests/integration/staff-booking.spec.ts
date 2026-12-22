@@ -3,7 +3,6 @@ import { asOwner } from '../support/db';
 import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
 
-/** FR-021, US7, US4-3: the front desk books and cancels for a client under the client path's rules. */
 describe('booking at the front desk', () => {
   let service: RunningService;
   let gym: Gym;

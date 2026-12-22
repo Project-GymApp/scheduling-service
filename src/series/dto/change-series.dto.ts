@@ -4,7 +4,6 @@ import { IsLocalDate } from '../../common/validators/local-date';
 import { LOCAL_TIME } from '../../common/validators/patterns';
 import { RuleDto } from './rule.dto';
 
-/** A series change from `fromDate` (R-1011); branch and activity are fixed, so not fields. */
 export class ChangeSeriesDto {
   @IsLocalDate() fromDate!: string;
   @IsOptional() @ValidateNested() @Type(() => RuleDto) rule?: RuleDto;

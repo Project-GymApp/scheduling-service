@@ -1,6 +1,5 @@
 import { RunningService } from '../support/service';
 
-/** The Phase 2 checkpoint: up on both listeners, migrated, and ready with every peer down. */
 describe('startup', () => {
   let service: RunningService;
 

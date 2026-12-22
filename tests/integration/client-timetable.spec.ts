@@ -1,7 +1,6 @@
 import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
 
-/** FR-022, SC-006, R-1009: what a client sees, and that it matches the staff view. */
 describe("the client's timetable", () => {
   let service: RunningService;
   let gym: Gym;

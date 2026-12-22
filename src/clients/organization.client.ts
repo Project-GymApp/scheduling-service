@@ -10,11 +10,6 @@ import { readAs } from './http';
 import { PeerCaller } from './peer-caller.service';
 import { ServiceTokenClient } from './service-token.client';
 
-/**
- * Organization's branches and configuration, with the staff session forwarded -
- * the credential Organization accepts there, and where it takes the gym from -
- * and the gym's name, with this service's own token.
- */
 @Injectable()
 export class OrganizationClient {
   constructor(
@@ -23,7 +18,6 @@ export class OrganizationClient {
     private readonly config: ConfigService<AppConfig, true>,
   ) {}
 
-  /** Active in this gym, else `422 branch-not-active`. */
   async activeBranch(branchId: string, sessionToken: string): Promise<void> {
     const a = await this.caller.get('organization', `${this.base()}/internal/v1/branches/${encodeURIComponent(branchId)}`, {
       authorization: `Bearer ${sessionToken}`,
@@ -33,7 +27,6 @@ export class OrganizationClient {
     }
   }
 
-  /** C6: the gym's IANA timezone, which every wall-clock time here is in (R-1004). */
   async timezone(sessionToken: string): Promise<string> {
     const a = await this.caller.get('organization', `${this.base()}/internal/v1/configuration`, { authorization: `Bearer ${sessionToken}` });
     const config = a.status === 200 ? readAs(OperatingConfigurationDto, a.body) : undefined;
@@ -41,7 +34,6 @@ export class OrganizationClient {
     return config.timezone;
   }
 
-  /** C18: the gym's display name for an email, or null. Never throws. */
   async gymName(tenantId: string): Promise<string | null> {
     try {
       const a = await this.caller.get('organization', `${this.base()}/internal/v1/tenants/${encodeURIComponent(tenantId)}/identity`, {
@@ -53,11 +45,6 @@ export class OrganizationClient {
     }
   }
 
-  /**
-   * C23: the gym's branch names by id, for lists and emails. Empty when
-   * Organization cannot answer - names show as null (R-1008); never throws.
-   * ponytail: first 200 branches only; page through if a gym ever has more.
-   */
   async branchNames(tenantId: string): Promise<Map<string, string>> {
     try {
       const a = await this.caller.get('organization', `${this.base()}/internal/v1/branches?limit=200`, {

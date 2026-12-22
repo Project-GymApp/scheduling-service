@@ -4,12 +4,6 @@ import { PeopleClient } from '../clients/people.client';
 import type { Session as StaffSession } from '../common/interfaces/session.interface';
 import type { WriteContext } from './interfaces/write-context.interface';
 
-/**
- * Before any session or series write, outside the transaction and in
- * parallel (R-1007): the branch is active (C5), the leader is an active staff
- * member (C4), and the gym's timezone (C6). `422 branch-not-active`,
- * `422 leader-not-active`, or `503 dependency-unavailable` - and nothing written.
- */
 @Injectable()
 export class WriteChecksService {
   constructor(

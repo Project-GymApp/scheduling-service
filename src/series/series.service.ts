@@ -27,7 +27,6 @@ import type { SeriesView } from './interfaces/series-view.interface';
 import { addDays, occurrences } from './recurrence';
 import { ruleColumns, ruleFrom, ruleOf } from './rules';
 
-/** Repeat rules that write their sessions ahead (FR-005, R-1002). */
 @Injectable()
 export class SeriesService {
   constructor(
@@ -94,21 +93,11 @@ export class SeriesService {
     });
   }
 
-  /**
-   * "From D on" (R-1011): the series ends at D - 1 and a new one starts at D.
-   * Its sessions on or after D that were not edited one by one move to the new
-   * series when the new rule still produces their date (bookings kept), are
-   * cancelled when it does not, and missing dates are written. Sessions edited
-   * or cancelled one by one pass to the new series as they are, so their dates
-   * are not written again and ending it reaches them (FR-008). Any session
-   * left below its bookings refuses the whole change.
-   */
   async change(auth: StaffSession, seriesId: string, version: number, dto: ChangeSeriesDto): Promise<SeriesChange> {
     const rule = dto.rule ? ruleOf(dto.rule) : undefined;
     const before = await this.transaction.run(auth.tenantId, (em) => findVisible(em, auth, seriesId));
     const { timezone } = await this.checks.check(auth, { branchId: before.branchId, leaderStaffId: dto.leaderStaffId });
     const today = localDateOf(new Date(), timezone);
-    // ponytail: a change from the series' first day or earlier is refused; end it and create a new one.
     if (dto.fromDate < today || dto.fromDate <= before.firstDate) throw ApiError.badRequest(['fromDate']);
     const actor = { type: 'STAFF' as const, staffId: auth.staffId };
     return this.transaction.run(auth.tenantId, async (em) => {
@@ -174,7 +163,6 @@ export class SeriesService {
           updatedAt: () => 'now()',
         });
       }
-      // Those the rule drops stay with the old series: a later change may write their dates again.
       await em
         .createQueryBuilder()
         .update(Session)
@@ -199,7 +187,6 @@ export class SeriesService {
     });
   }
 
-  /** Ends the series at `lastDate` (US5-5): its sessions after it are cancelled, edited ones too. Idempotent. */
   async end(auth: StaffSession, seriesId: string, version: number, dto: EndSeriesDto): Promise<SeriesView> {
     return this.transaction.run(auth.tenantId, async (em) => {
       const s = await findVisible(em, auth, seriesId, true);
@@ -219,13 +206,11 @@ export class SeriesService {
     });
   }
 
-  /** The last date sessions are written for: today plus the session window (R-1002). */
   windowEnd(today: string): string {
     return addDays(today, this.config.get('SESSION_WINDOW_DAYS', { infer: true }));
   }
 }
 
-/** Ended once every date through `lastDate` is written; until then the scheduler still writes them. */
 const statusFor = (lastDate: string, generatedThrough: string): Series['status'] => (lastDate <= generatedThrough ? 'ENDED' : 'ACTIVE');
 
 export async function findVisible(em: EntityManager, auth: StaffSession, seriesId: string, lock = false): Promise<Series> {

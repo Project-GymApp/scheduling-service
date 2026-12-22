@@ -6,7 +6,6 @@ import { SchedulingSettings } from './entities/scheduling-settings.entity';
 import { DEFAULT_HORIZON_DAYS } from './horizon';
 import type { SettingsView } from './interfaces/settings-view.interface';
 
-/** The gym's booking horizon (FR-020, R-1014). It applies to the next booking; places already taken stay. */
 @Injectable()
 export class SettingsService {
   constructor(private readonly transaction: TenantTransaction) {}
@@ -15,7 +14,6 @@ export class SettingsService {
     return this.transaction.run(tenantId, read);
   }
 
-  /** Version 0 writes the gym's first row; two first writes, or a stale version, leave one refused with 412. */
   put(tenantId: string, version: number, bookingHorizonDays: number): Promise<SettingsView> {
     return this.transaction.run(tenantId, async (em) => {
       const written =

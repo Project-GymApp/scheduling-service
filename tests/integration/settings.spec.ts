@@ -1,7 +1,6 @@
 import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
 
-/** FR-020, Q5: the booking horizon is the gym's own, 7 days until changed. */
 describe('scheduling settings', () => {
   let service: RunningService;
   beforeAll(async () => (service = await RunningService.start()));
@@ -25,7 +24,6 @@ describe('scheduling settings', () => {
 
   it('refuses a stale version, a missing one, a value outside 1-60 and a reader; another gym keeps its own', async () => {
     const [gym, other] = [await Gym.open(service), await Gym.open(service)];
-    // Of two first writes one is refused.
     expect((await Promise.all([put(gym, 10, '"0"'), put(gym, 11, '"0"')])).map((r) => r.status).sort()).toEqual([200, 412]);
     expect((await put(gym, 12, '"9"')).status).toBe(412);
     expect((await put(gym, 12)).status).toBe(428);

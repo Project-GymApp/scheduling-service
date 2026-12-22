@@ -3,7 +3,6 @@ import type { RuleDto } from './dto/rule.dto';
 import type { Series } from './entities/series.entity';
 import type { Rule } from './interfaces/recurrence.interface';
 
-/** A rule from the request: each kind's own fields present, `400` naming the first missing one. */
 export function ruleOf(dto: RuleDto): Rule {
   if (dto.kind === 'WEEKLY') {
     if (!dto.weekdays?.length) throw ApiError.badRequest(['rule.weekdays']);
@@ -18,7 +17,6 @@ export function ruleOf(dto: RuleDto): Rule {
   return { kind: 'MONTHLY_WEEKDAY', interval: dto.interval, ordinal: dto.ordinal, weekday: dto.weekday };
 }
 
-/** The rule columns of a row, as `series_rule` ties them to its kind. */
 export function ruleColumns(rule: Rule): Pick<Series, 'ruleKind' | 'interval' | 'weekdays' | 'monthDay' | 'monthOrdinal' | 'monthWeekday'> {
   return {
     ruleKind: rule.kind,
@@ -30,7 +28,6 @@ export function ruleColumns(rule: Rule): Pick<Series, 'ruleKind' | 'interval' | 
   };
 }
 
-/** A row's rule. */
 export function ruleFrom(s: Series): Rule {
   if (s.ruleKind === 'WEEKLY') return { kind: 'WEEKLY', interval: s.interval, weekdays: s.weekdays ?? [] };
   if (s.ruleKind === 'MONTHLY_DAY') return { kind: 'MONTHLY_DAY', interval: s.interval, monthDay: s.monthDay! };

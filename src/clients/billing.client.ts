@@ -8,7 +8,6 @@ import type { Eligibility } from './interfaces/eligibility.interface';
 import { PeerCaller } from './peer-caller.service';
 import { ServiceTokenClient } from './service-token.client';
 
-/** Membership & Billing's C33. Fails closed: no readable answer is `503 eligibility-unavailable` (R-1006). */
 @Injectable()
 export class BillingClient {
   constructor(

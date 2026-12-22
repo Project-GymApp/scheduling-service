@@ -1,4 +1,3 @@
-/** One session a write overlaps for the same leader (FR-006a, R-1015). */
 export interface OverlappingSession {
   sessionId: string;
   activityName: string;

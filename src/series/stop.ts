@@ -7,12 +7,6 @@ import { Series } from './entities/series.entity';
 
 const TODAY = '(now() AT TIME ZONE timezone)::date';
 
-/**
- * Stops everything ahead for an archived activity or a closed branch, in the
- * caller's transaction: its open series end today (one not begun, on its first
- * date) and its sessions not yet started are cancelled with their emails.
- * A repeat finds nothing open and changes nothing. Returns the sessions cancelled.
- */
 export async function stopScheduling(
   em: EntityManager,
   outbox: OutboxService,

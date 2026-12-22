@@ -2,7 +2,6 @@ import { asOwner } from '../support/db';
 import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
 
-/** FR-019, US3: a client gives up a place before the start; it is kept and the place freed. */
 describe('a client cancels their place', () => {
   let service: RunningService;
   let gym: Gym;

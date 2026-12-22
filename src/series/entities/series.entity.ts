@@ -1,10 +1,5 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
-/**
- * `series` (migration 003): a repeat rule and what every session it writes
- * shares. Dates are calendar dates (`YYYY-MM-DD`), times wall-clock (`HH:MM:SS`)
- * in `timezone`.
- */
 @Entity('series')
 export class Series {
   @PrimaryColumn('uuid') id!: string;

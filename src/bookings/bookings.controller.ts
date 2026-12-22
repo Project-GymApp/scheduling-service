@@ -8,10 +8,6 @@ import { ClientViewsService } from './client-views.service';
 import { MyBookingsDto } from './dto/my-bookings.dto';
 import { StaffBookDto } from './dto/staff-book.dto';
 
-/**
- * The front desk books and cancels for a client (FR-021): the client path's
- * rules, on sessions the caller may see - a `.own` holder only those they lead.
- */
 @Controller('api/v1')
 export class BookingsController {
   constructor(

@@ -1,7 +1,6 @@
 import amqplib, { type Channel, type ChannelModel } from 'amqplib';
 import { randomUUID } from 'node:crypto';
 
-/** Collects what this service publishes - its events by default, or Notification's requests - as any consumer would. */
 export class EventListener {
   private constructor(
     private readonly connection: ChannelModel,
@@ -19,7 +18,6 @@ export class EventListener {
     return new EventListener(connection, channel, queue);
   }
 
-  /** Every message received so far, parsed. */
   async drain(): Promise<Array<{ routingKey: string; body: Record<string, unknown> & { payload: Record<string, unknown> }; expiration?: string }>> {
     const out = [];
     for (;;) {
@@ -35,7 +33,6 @@ export class EventListener {
   }
 }
 
-/** Publishes `eventType` as its producer does; `redeliver` sends the very same message again. */
 export async function produce(exchange: string, eventType: string, tenantId: string, payload: Record<string, unknown>): Promise<{ redeliver(): Promise<void> }> {
   const content = Buffer.from(JSON.stringify({ eventId: randomUUID(), eventType, tenantId, occurredAt: new Date().toISOString(), actorStaffId: null, actorType: 'SYSTEM', payload }));
   const send = async () => {

@@ -1,4 +1,3 @@
-/** A session as the staff timetable shows it (contracts/staff-api.md). Names are null when their source is down. */
 export interface SessionView {
   sessionId: string;
   activityId: string;

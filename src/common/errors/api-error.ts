@@ -1,4 +1,3 @@
-/** A refusal with fixed text: a slug and title per case, never anything from the request. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -6,7 +5,6 @@ export class ApiError extends Error {
     readonly title: string,
     readonly detail?: string,
     readonly fields: readonly string[] = [],
-    /** Figures the caller needs to act, e.g. the new total. Never request values. */
     readonly extra: Record<string, unknown> = {},
   ) {
     super(title);
@@ -24,12 +22,10 @@ export class ApiError extends Error {
     return new ApiError(400, 'bad-request', 'Malformed request', undefined, fields);
   }
 
-  /** Unknown, or another gym's - indistinguishable on purpose. */
   static notFound(): ApiError {
     return new ApiError(404, 'not-found', 'Not found');
   }
 
-  /** A scheduling rule refused the change; `slug` names which. */
   static conflict(slug: string, title: string, extra: Record<string, unknown> = {}): ApiError {
     return new ApiError(409, slug, title, undefined, [], extra);
   }
@@ -38,7 +34,6 @@ export class ApiError extends Error {
     return new ApiError(422, slug, title, undefined, [], extra);
   }
 
-  /** The If-Match version is stale: someone changed it first. */
   static preconditionFailed(): ApiError {
     return new ApiError(412, 'version-mismatch', 'Changed since it was read');
   }
@@ -51,7 +46,6 @@ export class ApiError extends Error {
     return new ApiError(503, 'dependency-unavailable', 'A required service is unavailable', 'Safe to retry.');
   }
 
-  /** Billing could not say whether the client may book: refused, never guessed (R-1006). */
   static eligibilityUnavailable(): ApiError {
     return new ApiError(503, 'eligibility-unavailable', 'Booking eligibility cannot be checked right now', 'Safe to retry.');
   }

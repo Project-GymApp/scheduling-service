@@ -6,16 +6,8 @@ import type { Actor } from '../messaging/interfaces/actor.interface';
 import { CancellationNotice } from '../notices/entities/cancellation-notice.entity';
 import { Session } from './entities/session.entity';
 
-/** Who cancels a session: a staff member, or the service on an event (never a client). */
 type Canceller = Exclude<Actor, { type: 'CLIENT' }>;
 
-/**
- * Cancels the given sessions that are still scheduled (FR-012, FR-013), in the
- * caller's transaction: who and when on the session, its active bookings
- * become `CANCELLED_BY_GYM` (kept, places freed), and one notice row per
- * booking when the session has not started yet (R-1012). A session already
- * cancelled is left alone, so a repeat changes nothing. Returns the ids cancelled.
- */
 export async function cancelSessions(em: EntityManager, outbox: OutboxService, tenantId: string, sessionIds: readonly string[], actor: Canceller): Promise<string[]> {
   if (!sessionIds.length) return [];
   const staffId = actor.type === 'STAFF' ? actor.staffId : null;

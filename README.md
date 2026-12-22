@@ -49,6 +49,20 @@ it and write each gym's rows through `run` (R-1018).
    stores it (R-1012).
 4. **A booking on a guess.** Billing unreachable refuses with `503 eligibility-unavailable` (R-1006).
 
+## Reasons the code does not show
+
+The code carries no comments (constitution, Principle X). What a change here could break without noticing:
+
+- **`If-Match` is required on changes.** A read returns the row's version as an `ETag`; a change without it is `428`, so nobody overwrites a change they have not seen.
+- **Service tokens fail closed.** One token is cached per audience and renewed a minute early; concurrent callers share one request. With Auth down the cached token is used until it expires, then outbound calls answer `503`.
+- **Logs keep an allowlist of fields.** Anything not on the list is dropped, and the logger is given identifiers, never an event. A failed health check or a wrong setting is reported without its value: a driver error can name hosts and roles.
+- **Eligibility is asked before any transaction, and never retried by default,** because a booking waits on it. In the portal's lists a missing answer is `canBook: null`; booking itself still refuses.
+- **The staff-deactivated consumer locks series before sessions,** the same order as the scheduler, so the two cannot deadlock.
+- **`UNIQUE (series_id, local_date)` makes a repeated or second scheduler write nothing.**
+- **A cancellation notice is claimed with a lease and `SKIP LOCKED`.** People and Organization are asked outside the transaction, and it is marked sent once the broker confirms.
+- **A session keeps its local date and time;** 18:00 stays 18:00 across a clock change. A time that does not exist moves to the first valid minute after it; one that happens twice takes the first.
+- **Known limits:** branch names are read for the first 200 branches; a series cannot be changed from its first day or earlier, only ended and created again.
+
 ## Local development
 
 ```bash
