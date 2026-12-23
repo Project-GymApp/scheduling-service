@@ -15,12 +15,12 @@ through `amqplib` · peers through `@nestjs/axios` · `jose` · `@nestjs/config`
 
 | Port | Surface |
 |---|---|
-| `8090` | `/api/v1` staff routes (staff sessions, five permissions) · `/api/v1/me` client routes (client sessions) · `/internal/v1/activities/{id}` (C34, C21 service tokens) |
+| `8090` | `/api/v1` staff routes (staff sessions, five permissions) · `/api/v1/me` client routes (client sessions) · `/internal/v1/activities/{id}` (C34, C21 service tokens) · `/public/v1/gyms/{slug}/week` (017, no session, limited per source) and the same week as `/api/v1/page-week` for any session of the gym |
 | `8190` | `/health/live`, `/health/ready` (own database), `/metrics` |
 
 ```text
 src/
-  activities/  series/  sessions/  bookings/  settings/  notices/
+  activities/  series/  sessions/  bookings/  settings/  notices/  page-week/
   clients/        People (C2, C3, C4, C35), Organization (C5, C6, C18, C23), Billing (C33); answers validated (dto/)
   common/         guards (staff and client sessions, @RequiresPermission, C21 service tokens), filters,
                   pipes, validators, request interfaces
