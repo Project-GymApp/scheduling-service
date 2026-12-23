@@ -67,6 +67,8 @@ describe('isolation', () => {
     { method: 'POST', path: '/api/v1/me/bookings/{bookingId}/cancel', id: 'booking' },
   ];
 
+  const ANY_SESSION: Route[] = [{ method: 'GET', path: '/api/v1/page-week' }];
+
   const at = (r: Route, id?: string) => r.path.replace(/\{[^}]+\}/, id ?? (r.id ? ids[r.id] : ''));
   const call = (r: Route, token: string, id?: string) => service.call(r.method, at(r, id), token, r.body, r.ifMatch ? { 'If-Match': '"1"' } : undefined);
   const strip = (x: { status: number; body: unknown }) => ({ status: x.status, body: JSON.stringify(x.body ?? null).replace(/"traceId":"[^"]+"/, '') });
@@ -81,7 +83,7 @@ describe('isolation', () => {
       const m = /^ {4}(get|post|put|patch|delete):/.exec(line);
       if (m && path) documented.push(`${m[1].toUpperCase()} ${path}`);
     }
-    expect([...STAFF, ...ME].map((r) => `${r.method} ${r.path}`).sort()).toEqual(documented.sort());
+    expect([...STAFF, ...ME, ...ANY_SESSION].map((r) => `${r.method} ${r.path}`).sort()).toEqual(documented.sort());
   });
 
   it("answers gym B's ids to gym A exactly as ids that never existed", async () => {
@@ -106,6 +108,14 @@ describe('isolation', () => {
       const res = await service.call('GET', p, a.manager);
       expect([p, res.status]).toEqual([p, 200]);
       for (const id of Object.values(ids)) expect(JSON.stringify(res.body)).not.toContain(id);
+    }
+  });
+
+  it("shows nobody of gym A a class of gym B in the week of the page, whether staff or client", async () => {
+    for (const token of [a.manager, await service.issuer.clientSession(a.tenantId, a.member())]) {
+      const week = await service.call('GET', '/api/v1/page-week', token);
+      expect(week.status).toBe(200);
+      expect(JSON.stringify(week.body)).not.toContain(b.branchId);
     }
   });
 

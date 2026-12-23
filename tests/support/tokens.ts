@@ -57,7 +57,7 @@ export class TestIssuer {
     const audience = form.get('audience') ?? '';
     const scope = {
       people: 'people:person-summary people:person-summaries people:staff-active people:client-email-read',
-      organization: 'organization:tenant-identity organization:branches-list',
+      organization: 'organization:tenant-identity organization:branches-list organization:public-page',
       billing: 'billing:booking-eligibility',
     }[audience];
     if (!scope) return void res.writeHead(403, { 'content-type': 'application/json' }).end(JSON.stringify({ error: 'invalid_scope' }));

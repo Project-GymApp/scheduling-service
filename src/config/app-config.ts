@@ -30,6 +30,9 @@ export class AppConfig {
   @PositiveInt() DEPENDENCY_TIMEOUT_MS = 2000;
   @Type(() => Number) @IsInt() @Min(0) @Max(5) DEPENDENCY_RETRIES = 0;
 
+  @IsString() @MinLength(1) TRUSTED_PROXIES = 'loopback';
+  @PositiveInt() PUBLIC_READS_PER_SOURCE_HOUR = 600;
+
   @Port() APP_PORT = 8090;
   @Port() MANAGEMENT_PORT = 8190;
 }

@@ -36,6 +36,7 @@ export class FakePeers {
   readonly timezones = new Map<string, string>();
   readonly gyms = new Map<string, string>();
   readonly memberships = new Map<string, Membership>();
+  readonly pages = new Map<string, string>();
 
   static async start(): Promise<FakePeers> {
     const f = new FakePeers();
@@ -71,6 +72,12 @@ export class FakePeers {
   gym(tenantId: string, opts: { timezone?: string; name?: string } = {}): void {
     this.timezones.set(tenantId, opts.timezone ?? 'America/Bogota');
     this.gyms.set(tenantId, opts.name ?? 'Gimnasio Central');
+  }
+
+  page(tenantId: string): string {
+    const slug = `gym-${randomUUID().slice(0, 8)}`;
+    this.pages.set(slug, tenantId);
+    return slug;
   }
 
   membership(clientId: string, m: Partial<Membership> & { authorizedBranchIds: string[] }): void {
@@ -164,14 +171,28 @@ export class FakePeers {
         const name = this.gyms.get(identity[1]);
         return name ? json(200, { tenantId: identity[1], name, slug: 'gym' }) : json(404);
       }
+      const shown = /^\/internal\/v1\/tenants\/by-slug\/([^/]+)\/page$/.exec(path);
+      if (shown) {
+        if (!service('organization', 'organization:public-page')) return json(401);
+        const tenantId = this.pages.get(shown[1]);
+        if (!tenantId) return json(404);
+        const activeBranchIds = [...this.branches].filter(([, b]) => b.tenantId === tenantId && b.status === 'ACTIVE').map(([id]) => id);
+        return json(200, { tenantId, slug: shown[1], name: this.gyms.get(tenantId), timezone: this.timezones.get(tenantId), activeBranchIds });
+      }
       if (path === '/internal/v1/branches') {
         if (!service('organization', 'organization:branches-list')) return json(401);
         if (!tenant) return json(400);
         const items = [...this.branches.entries()].filter(([, b]) => b.tenantId === tenant).map(([branchId, b]) => ({ branchId, name: b.name, status: b.status }));
-        return json(200, { items, nextCursor: null });
+        const from = Number(url.searchParams.get('cursor') ?? 0);
+        return json(200, { items: items.slice(from, from + 2), nextCursor: from + 2 < items.length ? String(from + 2) : null });
       }
       const sessionTenant = claims && claims.token_use === undefined ? claims.tenant : undefined;
       if (typeof sessionTenant !== 'string') return json(401);
+      if (path === '/api/v1/tenant/context') {
+        const timezone = this.timezones.get(sessionTenant);
+        return timezone ? json(200, { slug: 'gym', name: this.gyms.get(sessionTenant), logo: null, currency: 'COP', timezone, whatsapp: null, phone: null }) : json(404);
+      }
+      if (claims?.staff === undefined) return json(401);
       if (path === '/internal/v1/configuration') {
         const tz = this.timezones.get(sessionTenant);
         return tz ? json(200, { currency: 'COP', timezone: tz, enrollmentFee: 0 }) : json(404);

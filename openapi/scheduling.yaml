@@ -158,6 +158,19 @@ paths:
       parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/ifMatch' }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [lastDate], properties: { lastDate: { type: string, format: date } } } } } }
       responses: { '200': { description: Series }, '400': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' }, '412': { $ref: '#/components/responses/Problem' }, '428': { $ref: '#/components/responses/Problem' } }
+  /api/v1/page-week:
+    get:
+      operationId: pageWeek
+      description: What the page lists, for any session of the gym, page on or off (017).
+      security: [{ session: [] }, { clientSession: [] }]
+      responses: { '200': { $ref: '#/components/responses/PageWeek' }, '401': { $ref: '#/components/responses/Problem' }, '503': { $ref: '#/components/responses/Problem' } }
+  /public/v1/gyms/{slug}/week:
+    get:
+      operationId: publicWeek
+      description: The classes of the next seven days on the page of a gym (017). Never cached; no instructor, places, bookings or session id.
+      security: []
+      parameters: [{ name: slug, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { $ref: '#/components/responses/PageWeek' }, '404': { $ref: '#/components/responses/Problem' }, '429': { $ref: '#/components/responses/Problem' }, '503': { $ref: '#/components/responses/Problem' } }
   /api/v1/me/timetable:
     get:
       operationId: myTimetable
@@ -269,6 +282,7 @@ components:
     Settings: { description: The gym's settings, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
     Activity: { description: An activity, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/Activity' } } } }
     Session: { description: A session, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } } }
+    PageWeek: { description: '{ items }, by date and time', content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: '#/components/schemas/PageClass' } } } } } } }
     WriteRefused: { description: 'branch-not-active, leader-not-active, activity-archived or end-before-start', content: { application/problem+json: { schema: { type: object, required: [type, title, status] } } } }
     Problem: { description: "001's problem details", content: { application/problem+json: { schema: { type: object, required: [type, title, status] } } } }
   schemas:
@@ -320,6 +334,15 @@ components:
     SessionInput:
       type: object
       required: [activityId, branchId, localDate, startTime, endTime, leaderStaffId, capacity]
+    PageClass:
+      type: object
+      required: [activityName, branchId, localDate, startTime, endTime]
+      properties:
+        activityName: { type: string }
+        branchId: { type: string, format: uuid }
+        localDate: { type: string, format: date }
+        startTime: { type: string, example: '18:00' }
+        endTime: { type: string, example: '19:00' }
     Rule:
       oneOf:
         - { type: object, required: [kind, interval, weekdays], properties: { kind: { const: WEEKLY }, interval: { type: integer, minimum: 1 }, weekdays: { type: array, items: { type: integer, minimum: 1, maximum: 7 }, minItems: 1 } } }
